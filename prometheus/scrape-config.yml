@@ -1,0 +1,11 @@
+# Add this job under the existing "scrape_configs:" section of your prometheus.yml
+# (native install: /etc/prometheus/prometheus.yml).
+
+  - job_name: "demo-shop"
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["192.168.1.32:8000"]
+        labels:
+          app: "demo-shop"
+          env: "prod"

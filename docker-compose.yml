@@ -1,0 +1,11 @@
+services:
+  demo-shop:
+    build: ./app
+    image: demo-shop:1.0.0
+    container_name: demo-shop
+    environment:
+      APP_VERSION: "1.0.0"
+      APP_ENV: "prod"
+    ports:
+      - "8000:8000"   # app + /metrics, scraped by Prometheus at 192.168.1.32:8000
+    restart: unless-stopped

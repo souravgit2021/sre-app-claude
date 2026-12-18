@@ -1,0 +1,16 @@
+[Unit]
+Description=Demo Shop API (Prometheus-instrumented)
+After=network.target
+
+[Service]
+Type=simple
+User=demoshop
+WorkingDirectory=/opt/demo-shop/app
+Environment=APP_VERSION=1.0.0
+Environment=APP_ENV=prod
+ExecStart=/opt/demo-shop/venv/bin/gunicorn --bind 0.0.0.0:8000 --workers 1 --threads 8 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
