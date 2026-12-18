@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block catbar %}
+<nav class="catstrip" aria-label="Categories">
+  <div class="wrap catstrip-in">
+    <a class="cat" href="/search?sort=discount">
+      <span class="cat-ic" style="--h:45">{{ m.art('tag', 45) }}</span><span>Top Offers</span>
+    </a>
+    {% for c in categories %}
+    <a class="cat" href="/category/{{ c.slug }}">
+      <span class="cat-ic" style="--h:{{ c.hue }}">{{ m.art(c.icon, c.hue) }}</span><span>{{ c.name }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="wrap home">
+
+  <section class="carousel" id="carousel" aria-roledescription="carousel" aria-label="Today's offers">
+    <div class="slides" id="slides">
+      <a class="slide s1" href="/category/mobiles" aria-roledescription="slide" aria-label="1 of 3: Smartphones from ₹11,499">
+        <div class="slide-copy">
+          <span class="kicker">{{ m.icon('bolt') }}Lightning Sale</span>
+          <h2>Smartphones from {{ 11499|inr }}</h2>
+          <p>Up to 30% off on Nova, Zentro and Pixelon. 5G phones with Insta delivery.</p>
+          <span class="slide-cta">Shop mobiles{{ m.icon('chev-r') }}</span>
+        </div>
+        <div class="slide-art" aria-hidden="true">
+          {{ m.art('phone', 160, 'pi a1') }}{{ m.art('phone', 222, 'pi a2') }}{{ m.art('phone', 8, 'pi a3') }}
+        </div>
+      </a>
+      <a class="slide s2" href="/category/electronics" aria-roledescription="slide" aria-label="2 of 3: Work-from-home fest">
+        <div class="slide-copy">
+          <span class="kicker">Work-from-home fest</span>
+          <h2>Laptops, monitors &amp; keyboards</h2>
+          <p>Up to 40% off on the gear for your desk setup.</p>
+          <span class="slide-cta">Explore electronics{{ m.icon('chev-r') }}</span>
+        </div>
+        <div class="slide-art" aria-hidden="true">
+          {{ m.art('monitor', 190, 'pi b1') }}{{ m.art('laptop', 210, 'pi b2') }}{{ m.art('headphones', 330, 'pi b3') }}
+        </div>
+      </a>
+      <a class="slide s3" href="/monitor" aria-roledescription="slide" aria-label="3 of 3: Watch your store live">
+        <div class="slide-copy">
+          <span class="kicker">{{ m.icon('chart') }}Live Ops</span>
+          <h2>Watch this store live</h2>
+          <p>Every page you open here becomes a Prometheus metric. See it move in Grafana.</p>
+          <span class="slide-cta">Open Live Ops{{ m.icon('chev-r') }}</span>
+        </div>
+        <div class="slide-art ops-art" aria-hidden="true">
+          <svg viewBox="0 0 220 140">
+            <rect x="0" y="0" width="220" height="140" rx="14" fill="#fff" fill-opacity=".1"/>
+            <path d="M16 112h188" stroke="#fff" stroke-opacity=".35"/>
+            <path d="M16 100 46 88 76 94 106 64 136 72 166 40 204 30" fill="none" stroke="#FFD23F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="204" cy="30" r="6" fill="#FFD23F" stroke="#1d2a6b" stroke-width="3"/>
+            <rect x="16" y="14" width="56" height="10" rx="5" fill="#fff" fill-opacity=".55"/>
+            <rect x="16" y="30" width="34" height="8" rx="4" fill="#fff" fill-opacity=".3"/>
+          </svg>
+        </div>
+      </a>
+    </div>
+    <button class="car-btn prev" type="button" aria-label="Previous offer">{{ m.icon('chev-l') }}</button>
+    <button class="car-btn next" type="button" aria-label="Next offer">{{ m.icon('chev-r') }}</button>
+    <div class="dots" id="dots">
+      <button type="button" aria-label="Show offer 1" aria-current="true"></button>
+      <button type="button" aria-label="Show offer 2"></button>
+      <button type="button" aria-label="Show offer 3"></button>
+    </div>
+  </section>
+
+  <section class="panel deals" aria-labelledby="deals-title">
+    <div class="deals-side">
+      <h2 id="deals-title">Deals of the Day</h2>
+      <span class="timer">{{ m.icon('clock') }}<span id="countdown">--:--:--</span> left</span>
+      <a class="btn btn-primary btn-sm" href="/search?sort=discount">View all</a>
+    </div>
+    <div class="rail">
+      {% for d in deals %}{{ m.tile(d, deal=True) }}{% endfor %}
+    </div>
+  </section>
+
+  <section class="promo-grid" aria-label="Promotions">
+    <a class="promo pr1" href="/category/fashion">
+      <span class="promo-copy"><b>Fashion under {{ 999|inr }}</b><span>T-shirts, sunglasses, backpacks &amp; more</span></span>
+      {{ m.art('tshirt', 212, 'pi') }}
+    </a>
+    <a class="promo pr2" href="/category/appliances">
+      <span class="promo-copy"><b>Kitchen appliances</b><span>Kettles, mixers &amp; fans from {{ 849|inr }}</span></span>
+      {{ m.art('kettle', 185, 'pi') }}
+    </a>
+    <a class="promo pr3" href="/category/sports">
+      <span class="promo-copy"><b>Fitness at home</b><span>Dumbbells &amp; footballs from {{ 549|inr }}</span></span>
+      {{ m.art('dumbbell', 0, 'pi') }}
+    </a>
+  </section>
+
+  {% for row in rows %}
+  <section class="panel row-panel" aria-labelledby="row-{{ loop.index }}">
+    <div class="row-head">
+      <h2 id="row-{{ loop.index }}">{{ row.title }}</h2>
+      <a class="round-link" href="{{ row.link }}" aria-label="View all: {{ row.title }}">{{ m.icon('chev-r') }}</a>
+    </div>
+    <div class="rail">
+      {% for it in row["items"] %}{{ m.tile(it) }}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <section class="ops-banner" aria-labelledby="ops-title">
+    <div>
+      <span class="kicker">{{ m.icon('chart') }}Built for monitoring practice</span>
+      <h2 id="ops-title">Every click here is measured</h2>
+      <p>InstaKart exports 10 custom metrics, from requests and latency to orders, revenue, searches and product views. Prometheus scrapes them every 15 seconds and Grafana charts them.</p>
+    </div>
+    <div class="ops-actions">
+      <a class="btn btn-yellow" href="/monitor">Open Live Ops</a>
+      <a class="btn btn-ghost" href="{{ grafana_url }}/d/instakart-app" target="_blank" rel="noopener">Grafana dashboard{{ m.icon('external') }}</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

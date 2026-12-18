@@ -1,16 +1,16 @@
 [Unit]
-Description=Demo Shop API (Prometheus-instrumented)
+Description=InstaKart demo store (Prometheus-instrumented)
 After=network.target
 
 [Service]
 Type=simple
-User=demoshop
-WorkingDirectory=/opt/demo-shop/app
-Environment=APP_VERSION=1.1.0
+User=instakart
+WorkingDirectory=/opt/instakart/app
+Environment=APP_VERSION=2.0.0
 Environment=APP_ENV=prod
 Environment=GRAFANA_URL=http://192.168.1.32:3000
 Environment=PROMETHEUS_URL=http://192.168.1.32:9090
-ExecStart=/opt/demo-shop/venv/bin/gunicorn --bind 0.0.0.0:8000 --workers 1 --threads 8 app:app
+ExecStart=/opt/instakart/venv/bin/gunicorn --bind 0.0.0.0:8000 --workers 1 --threads 8 app:app
 Restart=always
 RestartSec=5
 

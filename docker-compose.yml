@@ -1,14 +1,14 @@
 services:
-  demo-shop:
+  instakart:
     build: ./app
-    image: demo-shop:1.1.0
-    container_name: demo-shop
+    image: instakart:2.0.0
+    container_name: instakart
     environment:
-      APP_VERSION: "1.1.0"
+      APP_VERSION: "2.0.0"
       APP_ENV: "prod"
       # Used for the links in the web UI
       GRAFANA_URL: "http://192.168.1.32:3000"
       PROMETHEUS_URL: "http://192.168.1.32:9090"
     ports:
-      - "8000:8000"   # app + /metrics, scraped by Prometheus at 192.168.1.32:8000
+      - "8000:8000"   # store + /metrics, scraped by Prometheus at 192.168.1.32:8000
     restart: unless-stopped

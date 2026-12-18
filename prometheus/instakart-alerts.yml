@@ -1,0 +1,51 @@
+# Alert rules for the InstaKart app.
+# Copy to /etc/prometheus/rules/instakart-alerts.yml and reference it in prometheus.yml:
+#
+#   rule_files:
+#     - "rules/*.yml"
+#
+# Validate with:  promtool check rules /etc/prometheus/rules/instakart-alerts.yml
+
+groups:
+  - name: instakart
+    rules:
+      - alert: InstaKartDown
+        expr: up{job="instakart"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "InstaKart is down ({{ $labels.instance }})"
+          description: "Prometheus has failed to scrape {{ $labels.instance }} for more than 1 minute."
+
+      - alert: InstaKartHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="instakart", status=~"5.."}[5m]))
+            / sum(rate(http_requests_total{job="instakart"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "InstaKart 5xx error rate above 5%"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+      - alert: InstaKartHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="instakart", endpoint!="/api/slow"}[5m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "InstaKart p95 latency above 500 ms"
+          description: "p95 latency is {{ $value | humanizeDuration }} (excluding /api/slow)."
+
+      - alert: InstaKartNoOrders
+        expr: sum(increase(app_orders_total{job="instakart", status="success"}[15m])) == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No successful orders in 15 minutes"
+          description: "Check the order flow and the payment provider."

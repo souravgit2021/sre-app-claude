@@ -1,45 +1,53 @@
-# Demo Shop - Prometheus + Grafana monitoring app
+<p align="center"><img src="app/static/logo.svg" alt="InstaKart, Shop in a flash" width="280"></p>
 
-A small Flask API that exposes HTTP and business metrics at `/metrics`, ready to be scraped by
-Prometheus (`192.168.1.32:9090`) and charted in Grafana (`192.168.1.32:3000`).
+# InstaKart - a demo store monitored with Prometheus + Grafana
 
-Open `http://192.168.1.32:8000` for the web UI:
-- **Shop**: a product catalog with category filters, search and a cart. Checkout places a real order
-  (`app_orders_total`, `app_revenue_dollars_total`).
-- **Live metrics**: requests/sec, error rate, latency, orders, revenue and active users, read from the
-  app's own `/metrics` every 2 seconds.
-- **Traffic lab**: buttons that fire request bursts, orders, slow requests, 500s and 404s, so you can
-  watch them land in Grafana.
-- Links to the Grafana dashboard and Prometheus. Light and dark themes.
+InstaKart is a demo online store. A Flask app serves both the store and its metrics at `/metrics`.
+Prometheus (`192.168.1.32:9090`) scrapes the metrics and Grafana (`192.168.1.32:3000`) charts them.
+Orders, payments and deliveries are simulated.
+
+Open `http://192.168.1.32:8000`:
+- **Home**: category strip, offer carousel, "Deals of the Day" with a countdown, and product rows.
+- **Search and categories** (`/search?q=`, `/category/<slug>`): filters for price, rating and
+  discount, plus sort options. Every search is counted in `app_searches_total`.
+- **Product pages** (`/product/<id>`): offers, a delivery-date check by pincode, highlights, and
+  Add to cart / Buy now. Every view is counted in `app_product_views_total`.
+- **Cart** (`/cart`): change quantities and see the price breakdown. *Place order* calls
+  `POST /api/orders`, which updates `app_orders_total` and `app_revenue_rupees_total`.
+- **Live Ops** (`/monitor`): live requests/sec chart and KPIs, read from `/metrics` every 2 seconds.
+  It also has a traffic lab with buttons for page bursts, orders, slow requests, 500s and 404s.
 
 ```
 app/
-  app.py                 Flask app + Prometheus instrumentation
-  templates/index.html   Web UI page
-  static/style.css       Web UI styles
-  static/app.js          Web UI logic (cart, live metrics, traffic lab)
+  app.py                    Flask app, catalog, Prometheus instrumentation
+  templates/                Jinja pages: home, listing, product, cart, monitor, 404 (+ base, macros)
+  static/style.css          Styles
+  static/app.js             Store logic: cart, search suggestions, carousel, pincode check
+  static/monitor.js         Live Ops: metrics polling, sparkline, traffic lab
+  static/icons.svg          Product illustrations and UI icons (SVG sprite)
+  static/logo.svg           Logo (logo-mark.svg = square icon / favicon)
   requirements.txt
   Dockerfile
-docker-compose.yml       Run the app on port 8000 with Docker
-deploy/demo-shop.service systemd unit (run without Docker)
-scripts/loadgen.py       Traffic generator (stdlib only)
+docker-compose.yml          Run the app on port 8000 with Docker
+deploy/instakart.service    systemd unit (run without Docker)
+scripts/loadgen.py          Traffic generator (stdlib only)
 prometheus/
-  scrape-config.yml      Job to add to prometheus.yml
-  demo-shop-alerts.yml   Alert rules
+  scrape-config.yml         Job "instakart" to add to prometheus.yml
+  instakart-alerts.yml      Alert rules
 grafana/
-  demo-shop-dashboard.json  Importable dashboard
+  instakart-dashboard.json  Importable dashboard (uid instakart-app)
 ```
 
 ## Quick start (on 192.168.1.32)
 
 ```bash
-docker compose up -d --build            # app on :8000
+docker compose up -d --build            # store on :8000
 curl http://192.168.1.32:8000/metrics   # check metrics
 python3 scripts/loadgen.py              # generate traffic (Ctrl+C to stop)
 ```
 
-Then add `prometheus/scrape-config.yml` to Prometheus, and import
-`grafana/demo-shop-dashboard.json` in Grafana. The full step-by-step procedure is in the SOP.
+Then add `prometheus/scrape-config.yml` to Prometheus and import `grafana/instakart-dashboard.json`
+in Grafana. The SOP has the full procedure, including how to upgrade from the old Demo Shop.
 
 ## Metrics exposed
 
@@ -49,13 +57,18 @@ Then add `prometheus/scrape-config.yml` to Prometheus, and import
 | `http_request_duration_seconds` | histogram | method, endpoint | Request latency |
 | `http_requests_in_progress` | gauge | - | Requests being served now |
 | `app_orders_total` | counter | status (success/failed) | Orders placed |
-| `app_revenue_dollars_total` | counter | - | Revenue from successful orders |
-| `app_order_value_dollars` | histogram | - | Order value distribution |
-| `app_active_users` | gauge | - | Simulated active users |
+| `app_revenue_rupees_total` | counter | - | Revenue from successful orders (INR) |
+| `app_order_value_rupees` | histogram | - | Order value distribution (INR) |
+| `app_product_views_total` | counter | category | Product pages viewed |
+| `app_searches_total` | counter | result (hit/no_results) | Store searches |
+| `app_active_users` | gauge | - | Simulated active shoppers |
 | `app_info` | info | version, env | Build information |
 | `process_*`, `python_*` | various | - | CPU, memory, GC (default collectors) |
 
 ## Endpoints
 
-`GET /` (web UI), `GET /api` (endpoint list), `GET /health`, `GET /api/products`, `GET /api/products/<id>`, `POST /api/orders`
-(optional body `{"items":[{"id":1,"qty":2}]}`; ~5% fail with 502), `GET /api/slow` (0.5-2.5 s), `GET /api/error` (always 500), `GET /metrics`.
+Pages: `GET /`, `/search`, `/category/<slug>`, `/product/<id>`, `/cart`, `/monitor`.
+
+API: `GET /api` (endpoint list), `GET /health`, `GET /api/products`, `GET /api/products/<id>`,
+`POST /api/orders` (optional body `{"items":[{"id":1,"qty":2}]}`; about 5% fail with 502),
+`GET /api/slow` (0.5-2.5 s), `GET /api/error` (always 500), `GET /metrics`.

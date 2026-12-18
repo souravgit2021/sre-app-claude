@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}Live Ops · InstaKart{% endblock %}
+
+{% block content %}
+<div class="wrap ops">
+  <div class="ops-head">
+    <div>
+      <h1>Live Ops</h1>
+      <p class="muted">InstaKart's own <code>/metrics</code>, read every 2 seconds. Prometheus scrapes the same numbers every 15 seconds.</p>
+    </div>
+    <span class="pill" id="status" data-state="wait"><span class="dot" aria-hidden="true"></span><span id="status-text">Connecting…</span></span>
+  </div>
+
+  <div class="ops-grid">
+    <section class="panel live" id="live" aria-labelledby="live-title">
+      <h2 id="live-title" class="sr-only">Live metrics</h2>
+      <div class="rps"><span id="rps-now">–</span><span class="unit">req/s</span></div>
+      <div class="muted small">Requests per second · 10 s average</div>
+
+      <div class="spark" id="spark">
+        <svg id="spark-svg" role="img" aria-label="Requests per second over the last 2 minutes"></svg>
+        <div class="spark-tip" id="spark-tip" hidden></div>
+        <div class="spark-empty" id="spark-empty">Collecting data…</div>
+      </div>
+      <div class="spark-foot small muted"><span>2 min ago</span><span>now</span></div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Total requests</div><div class="kpi-value" id="kpi-total">–</div></div>
+        <div class="kpi">
+          <div class="kpi-label">Error rate · 30 s</div><div class="kpi-value" id="kpi-err">–</div>
+          <span class="health" id="kpi-err-health" hidden></span>
+        </div>
+        <div class="kpi"><div class="kpi-label">Avg latency · 30 s</div><div class="kpi-value" id="kpi-lat">–</div></div>
+        <div class="kpi"><div class="kpi-label">Active shoppers</div><div class="kpi-value" id="kpi-users">–</div></div>
+        <div class="kpi">
+          <div class="kpi-label">Orders</div><div class="kpi-value" id="kpi-orders">–</div>
+          <div class="kpi-sub" id="kpi-orders-sub"></div>
+        </div>
+        <div class="kpi"><div class="kpi-label">Revenue</div><div class="kpi-value" id="kpi-rev">–</div></div>
+        <div class="kpi"><div class="kpi-label">Product views</div><div class="kpi-value" id="kpi-views">–</div></div>
+        <div class="kpi">
+          <div class="kpi-label">Searches</div><div class="kpi-value" id="kpi-search">–</div>
+          <div class="kpi-sub" id="kpi-search-sub"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel lab" id="lab" aria-labelledby="lab-title">
+      <h2 id="lab-title">Traffic lab</h2>
+      <p class="muted small">Make traffic on purpose, then watch it here and in Grafana.</p>
+      <div class="lab-actions">
+        <button class="lab-btn" data-action="browse" type="button">
+          <span class="lab-ic tone-blue" aria-hidden="true">{{ m.icon('grid') }}</span>
+          <span><b>Browse 25 pages</b><span class="small muted">Home, search, categories, products</span></span>
+        </button>
+        <button class="lab-btn" data-action="orders" type="button">
+          <span class="lab-ic tone-green" aria-hidden="true">{{ m.icon('cart') }}</span>
+          <span><b>Place 5 orders</b><span class="small muted">About 1 in 20 is declined</span></span>
+        </button>
+        <button class="lab-btn" data-action="slow" type="button">
+          <span class="lab-ic tone-amber" aria-hidden="true">{{ m.icon('clock') }}</span>
+          <span><b>Slow request</b><span class="small muted">0.5 to 2.5 s, lifts p95 latency</span></span>
+        </button>
+        <button class="lab-btn" data-action="error" type="button">
+          <span class="lab-ic tone-red" aria-hidden="true">{{ m.icon('close') }}</span>
+          <span><b>Server error</b><span class="small muted">Returns 500, raises the error rate</span></span>
+        </button>
+        <button class="lab-btn" data-action="notfound" type="button">
+          <span class="lab-ic tone-violet" aria-hidden="true">{{ m.icon('search') }}</span>
+          <span><b>Missing page</b><span class="small muted">Returns 404</span></span>
+        </button>
+      </div>
+      <div class="log-head"><span>Activity</span><button class="link-sm" id="log-clear" type="button">Clear</button></div>
+      <ol class="log" id="log"><li class="log-empty muted small">Nothing yet. Press a button above.</li></ol>
+    </section>
+  </div>
+
+  <section class="links-grid" aria-label="Observability tools">
+    <a class="panel link-card" href="{{ grafana_url }}/d/instakart-app" target="_blank" rel="noopener">
+      <b>Grafana dashboard{{ m.icon('external') }}</b><span class="small muted">InstaKart - App Metrics: traffic, errors, latency, orders, revenue</span>
+    </a>
+    <a class="panel link-card" href="{{ prometheus_url }}/targets" target="_blank" rel="noopener">
+      <b>Prometheus targets{{ m.icon('external') }}</b><span class="small muted">Is the <code>instakart</code> job UP?</span>
+    </a>
+    <a class="panel link-card" href="{{ prometheus_url }}/alerts" target="_blank" rel="noopener">
+      <b>Prometheus alerts{{ m.icon('external') }}</b><span class="small muted">4 rules: down, error rate, p95 latency, no orders</span>
+    </a>
+    <a class="panel link-card" href="/metrics" target="_blank" rel="noopener">
+      <b>Raw /metrics{{ m.icon('external') }}</b><span class="small muted">Exactly what Prometheus scrapes</span>
+    </a>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='monitor.js') }}?v={{ version }}" defer></script>
+{% endblock %}

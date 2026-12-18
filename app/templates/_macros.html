@@ -1,0 +1,54 @@
+{# Shared pieces. Import with:  {% import "_macros.html" as m with context %} #}
+
+{% macro icon(name, cls="ic") -%}
+<svg class="{{ cls }}" aria-hidden="true" focusable="false"><use href="{{ sprite }}#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro art(name, hue, cls="pi") -%}
+<svg class="{{ cls }}" style="--h:{{ hue }}" aria-hidden="true" focusable="false"><use href="{{ sprite }}#p-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro pimg(p, size="md") -%}
+<div class="pimg pimg-{{ size }}" style="--h:{{ p.hue }}">{{ art(p.icon, p.hue) }}</div>
+{%- endmacro %}
+
+{% macro short(p) -%}
+{{ p.name.split(' (')[0].split(', ')[0] }}
+{%- endmacro %}
+
+{% macro rating(p) -%}
+<span class="rate" aria-label="Rated {{ '%.1f'|format(p.rating) }} out of 5">{{ '%.1f'|format(p.rating) }}{{ icon('star', 'ic star') }}</span>
+{%- endmacro %}
+
+{% macro insta(p) -%}
+{% if p.fast %}<span class="insta" title="Delivered within a day">{{ icon('bolt') }}Insta</span>{% endif %}
+{%- endmacro %}
+
+{# Compact tile for the horizontal rails on the home and product pages. #}
+{% macro tile(p, deal=False) -%}
+<a class="tile" href="/product/{{ p.id }}">
+  {{ pimg(p, "sm") }}
+  <span class="tile-name">{{ short(p) }}</span>
+  {% if deal %}
+  <span class="tile-deal">{{ p.discount }}% off</span>
+  <span class="tile-sub">Now {{ p.price|inr }}</span>
+  {% else %}
+  <span class="tile-price">{{ p.price|inr }} <s>{{ p.mrp|inr }}</s></span>
+  <span class="tile-sub">{{ p.brand }}</span>
+  {% endif %}
+</a>
+{%- endmacro %}
+
+{# Grid card for search and category listings. #}
+{% macro card(p) -%}
+<article class="card">
+  <a class="card-link" href="/product/{{ p.id }}">
+    {{ pimg(p) }}
+    <h3 class="card-name">{{ p.name }}</h3>
+  </a>
+  <div class="card-meta">{{ rating(p) }}<span class="muted">({{ p.reviews|compact }})</span>{{ insta(p) }}</div>
+  <div class="price-row"><span class="price">{{ p.price|inr }}</span><s class="mrp">{{ p.mrp|inr }}</s><span class="off">{{ p.discount }}% off</span></div>
+  <div class="small muted">{% if p.price >= free_above %}Free delivery{% else %}{{ 40|inr }} delivery under {{ free_above|inr }}{% endif %}</div>
+  <button type="button" class="btn btn-cart btn-sm card-add" data-add="{{ p.id }}">{{ icon('cart') }}Add to cart</button>
+</article>
+{%- endmacro %}

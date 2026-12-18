@@ -1,515 +1,451 @@
-/* Demo Shop - front end. No build step, no dependencies. */
+/* InstaKart - store front end. No build step, no dependencies. */
 (() => {
   "use strict";
 
   const $ = (s, r = document) => r.querySelector(s);
-  const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-  const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
-  const int = new Intl.NumberFormat("en-US");
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  // ---------------------------------------------------------------------------
-  // Icons (24x24 line drawings)
-  // ---------------------------------------------------------------------------
-  const ICONS = {
-    keyboard: '<rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 14h.01M18 14h.01M9 14h6"/>',
-    mouse: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/>',
-    monitor: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
-    headset: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
-    webcam: '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="3"/><path d="M8 21h8M12 17v4"/>',
-    speaker: '<rect x="4" y="2" width="16" height="20" rx="2.5"/><circle cx="12" cy="14" r="4"/><path d="M12 6.5h.01"/>',
-    star: '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor" stroke="none"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    bag: '<path d="M6 7h12l-1.2 11.1a2 2 0 0 1-2 1.9H9.2a2 2 0 0 1-2-1.9L6 7z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>',
-  };
-  const icon = (name, cls = "ic") =>
-    `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
-
-  // ---------------------------------------------------------------------------
-  // Theme
-  // ---------------------------------------------------------------------------
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement;
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
-  const currentTheme = () => root.dataset.theme || (prefersDark.matches ? "dark" : "light");
-  $("#theme-toggle").addEventListener("click", () => {
-    const next = currentTheme() === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch (e) { /* private mode */ }
-    drawSpark(); // chart colours come from CSS variables
-  });
+  const SPRITE = `/static/icons.svg?v=${root.dataset.v || ""}`;
+  const FREE_ABOVE = Number(root.dataset.freeAbove || 499);
+  const inrFmt = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+  const inr = (n) => inrFmt.format(n);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const icon = (name, cls = "ic") => `<svg class="${cls}" aria-hidden="true"><use href="${SPRITE}#i-${name}"/></svg>`;
+  const art = (name, hue, cls = "pi") => `<svg class="${cls}" style="--h:${Number(hue)}" aria-hidden="true"><use href="${SPRITE}#p-${name}"/></svg>`;
+
+  function deliveryDate(fast, seed = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + (fast ? 1 : 3 + (seed % 3)));
+    return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  }
 
   // ---------------------------------------------------------------------------
-  // Toasts
+  // Toasts (snackbar at the bottom)
   // ---------------------------------------------------------------------------
-  function toast(title, detail = "", kind = "info") {
+  function toast(message, { kind = "success", link } = {}) {
+    const box = $("#toasts");
     const el = document.createElement("div");
     el.className = `toast ${kind}`;
-    const glyph = kind === "success" ? "✓" : kind === "error" ? "!" : "i";
-    el.innerHTML = `<span class="t-ic" aria-hidden="true">${glyph}</span><div><strong>${esc(title)}</strong>${detail ? `<span class="muted small">${esc(detail)}</span>` : ""}</div>`;
-    $("#toasts").appendChild(el);
+    el.innerHTML =
+      `<span class="t-ic">${icon(kind === "error" ? "close" : "check")}</span><span>${esc(message)}</span>` +
+      (link ? `<a href="${esc(link.href)}">${esc(link.text)}</a>` : "");
+    box.appendChild(el);
+    while (box.children.length > 3) box.firstElementChild.remove();
     setTimeout(() => {
       el.classList.add("leaving");
       el.addEventListener("animationend", () => el.remove(), { once: true });
-    }, 4200);
+    }, 3500);
   }
 
   // ---------------------------------------------------------------------------
-  // Products
+  // Cart (kept in localStorage; the server only sees the final order)
   // ---------------------------------------------------------------------------
-  let products = [];
-  let byId = {};
-  let category = "All";
-  let query = "";
-
-  async function loadProducts() {
+  const KEY = "instakart.cart";
+  const loadCart = () => {
     try {
-      const r = await fetch("/api/products");
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      products = await r.json();
-      byId = Object.fromEntries(products.map((p) => [p.id, p]));
-      renderFilters();
-      renderProducts();
-      renderCart();
+      const c = JSON.parse(localStorage.getItem(KEY) || "{}");
+      return c && typeof c === "object" ? c : {};
     } catch (e) {
-      $("#products").innerHTML = `<div class="empty-state">Could not load products (${esc(e.message)}). <button class="link-sm" id="retry">Retry</button></div>`;
-      $("#retry").addEventListener("click", loadProducts);
+      return {};
     }
-  }
-
-  function renderFilters() {
-    const cats = ["All", ...new Set(products.map((p) => p.category))];
-    $("#filters").innerHTML = cats
-      .map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c === category}">${esc(c)}</button>`)
-      .join("");
-  }
-
-  $("#filters").addEventListener("click", (e) => {
-    const b = e.target.closest(".chip");
-    if (!b) return;
-    category = b.dataset.cat;
-    renderFilters();
-    renderProducts();
-  });
-  $("#search").addEventListener("input", (e) => {
-    query = e.target.value.trim().toLowerCase();
-    renderProducts();
-  });
-
-  function renderProducts() {
-    const list = products.filter(
-      (p) =>
-        (category === "All" || p.category === category) &&
-        (!query || `${p.name} ${p.tagline} ${p.category}`.toLowerCase().includes(query))
-    );
-    if (!list.length) {
-      $("#products").innerHTML = `<div class="empty-state">No products match “${esc(query)}”.</div>`;
-      return;
-    }
-    $("#products").innerHTML = list
-      .map(
-        (p, i) => `
-      <article class="product" style="--h:${Number(p.hue)};animation-delay:${i * 40}ms">
-        <div class="art">${icon(p.icon)}<span class="cat">${esc(p.category)}</span></div>
-        <div class="p-body">
-          <div class="p-row"><h3>${esc(p.name)}</h3><span class="price">${usd.format(p.price)}</span></div>
-          <p class="tagline">${esc(p.tagline)}</p>
-          <div class="p-row">
-            <span class="rating">${icon("star")}${p.rating.toFixed(1)} <span class="muted">(${int.format(p.reviews)})</span></span>
-            <button type="button" class="btn btn-soft add" data-id="${p.id}">${icon("plus")}Add to cart</button>
-          </div>
-        </div>
-      </article>`
-      )
-      .join("");
-  }
-
-  $("#products").addEventListener("click", (e) => {
-    const b = e.target.closest(".add");
-    if (!b) return;
-    const p = byId[b.dataset.id];
-    addToCart(p.id);
-    b.classList.add("added");
-    b.innerHTML = `${icon("check")}Added`;
-    setTimeout(() => {
-      b.classList.remove("added");
-      b.innerHTML = `${icon("plus")}Add to cart`;
-    }, 1200);
-  });
-
-  // ---------------------------------------------------------------------------
-  // Cart
-  // ---------------------------------------------------------------------------
-  let cart = {};
-  try { cart = JSON.parse(localStorage.getItem("cart") || "{}"); } catch (e) { cart = {}; }
-  const saveCart = () => { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) { /* ignore */ } };
-  const cartLines = () => Object.entries(cart).filter(([id, q]) => byId[id] && q > 0).map(([id, q]) => ({ p: byId[id], qty: q }));
-
-  function addToCart(id) {
-    cart[id] = Math.min(10, (cart[id] || 0) + 1);
-    saveCart();
-    renderCart();
-    const badge = $("#cart-count");
-    badge.classList.remove("bump");
-    void badge.offsetWidth; // restart the animation
-    badge.classList.add("bump");
-  }
-
-  function renderCart() {
-    const lines = cartLines();
-    const count = lines.reduce((n, l) => n + l.qty, 0);
-    const total = lines.reduce((s, l) => s + l.qty * l.p.price, 0);
-    const badge = $("#cart-count");
-    badge.textContent = count;
-    badge.hidden = count === 0;
-    $("#cart-open").setAttribute("aria-label", `Open cart, ${count} item${count === 1 ? "" : "s"}`);
-    $("#cart-subtotal").textContent = usd2.format(total);
-    $("#cart-total").textContent = usd2.format(total);
-    $("#checkout").disabled = count === 0;
-    $("#checkout").textContent = count ? `Checkout · ${usd2.format(total)}` : "Checkout";
-
-    if (!lines.length) {
-      $("#cart-items").innerHTML = `<div class="cart-empty">${icon("bag")}<strong>Your cart is empty</strong><span class="small">Add something from the shop to place an order.</span></div>`;
-      return;
-    }
-    $("#cart-items").innerHTML = lines
-      .map(
-        ({ p, qty }) => `
-      <div class="cart-item">
-        <div class="cart-thumb" style="--h:${Number(p.hue)}">${icon(p.icon)}</div>
-        <div>
-          <div class="cart-name">${esc(p.name)}</div>
-          <div class="cart-price">${usd.format(p.price)} each</div>
-          <div class="stepper" role="group" aria-label="Quantity of ${esc(p.name)}">
-            <button type="button" data-act="dec" data-id="${p.id}" aria-label="Decrease">−</button>
-            <span>${qty}</span>
-            <button type="button" data-act="inc" data-id="${p.id}" aria-label="Increase">+</button>
-          </div>
-        </div>
-        <div class="cart-line">
-          <strong>${usd2.format(p.price * qty)}</strong>
-          <button type="button" class="remove" data-act="rm" data-id="${p.id}">Remove</button>
-        </div>
-      </div>`
-      )
-      .join("");
-  }
-
-  $("#cart-items").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-act]");
-    if (!b) return;
-    const id = b.dataset.id;
-    if (b.dataset.act === "inc") cart[id] = Math.min(10, (cart[id] || 0) + 1);
-    if (b.dataset.act === "dec") cart[id] = (cart[id] || 0) - 1;
-    if (b.dataset.act === "rm" || cart[id] <= 0) delete cart[id];
-    saveCart();
-    renderCart();
-  });
-
-  const drawer = $("#drawer");
-  const overlay = $("#overlay");
-  let lastFocus = null;
-  function openCart() {
-    lastFocus = document.activeElement;
-    overlay.hidden = false;
-    requestAnimationFrame(() => overlay.classList.add("show"));
-    drawer.classList.add("open");
-    drawer.setAttribute("aria-hidden", "false");
-    setTimeout(() => $("#cart-close").focus(), 50);
-  }
-  function closeCart() {
-    overlay.classList.remove("show");
-    drawer.classList.remove("open");
-    drawer.setAttribute("aria-hidden", "true");
-    setTimeout(() => { overlay.hidden = true; }, 250);
-    if (lastFocus) lastFocus.focus();
-  }
-  $("#cart-open").addEventListener("click", openCart);
-  $("#cart-close").addEventListener("click", closeCart);
-  overlay.addEventListener("click", closeCart);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("open")) closeCart(); });
-
-  $("#checkout").addEventListener("click", async () => {
-    const lines = cartLines();
-    if (!lines.length) return;
-    const btn = $("#checkout");
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>Placing order…';
-    try {
-      const r = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: lines.map((l) => ({ id: l.p.id, qty: l.qty })) }),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (r.ok) {
-        cart = {};
-        saveCart();
-        closeCart();
-        toast(`Order ${data.order_id} placed`, `${usd2.format(data.total)} · counted in app_orders_total{status="success"}`, "success");
-      } else {
-        toast("Payment failed", `${data.error || `HTTP ${r.status}`} Counted as a failed order.`, "error");
-      }
-    } catch (e) {
-      toast("Network error", e.message, "error");
-    } finally {
-      renderCart();
-    }
-  });
-
-  // ---------------------------------------------------------------------------
-  // Traffic lab
-  // ---------------------------------------------------------------------------
-  async function timed(method, path, body) {
-    const t0 = performance.now();
-    try {
-      const r = await fetch(path, {
-        method,
-        headers: body ? { "Content-Type": "application/json" } : undefined,
-        body: body ? JSON.stringify(body) : undefined,
-        cache: "no-store",
-      });
-      return { status: r.status, ms: performance.now() - t0 };
-    } catch (e) {
-      return { status: 0, ms: performance.now() - t0 };
-    }
-  }
-  const kindOf = (s) => (s >= 200 && s < 400 ? "ok" : s >= 400 && s < 500 ? "warn" : "err");
-  const ms = (v) => (v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${Math.round(v)} ms`);
-
-  function log(label, pillText, kind) {
-    const ol = $("#log");
-    const empty = ol.querySelector(".log-empty");
-    if (empty) empty.remove();
-    const li = document.createElement("li");
-    const now = new Date().toLocaleTimeString([], { hour12: false });
-    li.innerHTML = `<time>${now}</time><span>${esc(label)}</span><span class="pill ${kind}">${esc(pillText)}</span>`;
-    ol.prepend(li);
-    while (ol.children.length > 8) ol.lastElementChild.remove();
-  }
-  $("#log-clear").addEventListener("click", () => {
-    $("#log").innerHTML = '<li class="log-empty muted small">Nothing yet. Press a button above.</li>';
-  });
-
-  const LAB = {
-    async burst() {
-      const paths = ["/api/products", "/api/products/1", "/api/products/2", "/api/products/3", "/api/products/4", "/api/products/5", "/api/products/6"];
-      const res = await Promise.all(Array.from({ length: 25 }, () => timed("GET", paths[Math.floor(Math.random() * paths.length)])));
-      const ok = res.filter((r) => kindOf(r.status) === "ok").length;
-      const avg = res.reduce((s, r) => s + r.ms, 0) / res.length;
-      log(`GET /api/products × 25 · avg ${ms(avg)}`, `${ok}/25 OK`, ok === 25 ? "ok" : "warn");
-    },
-    async orders() {
-      let ok = 0;
-      for (let i = 0; i < 5; i++) {
-        const r = await timed("POST", "/api/orders");
-        if (r.status === 201) ok++;
-      }
-      log("POST /api/orders × 5", `${ok} placed · ${5 - ok} failed`, ok === 5 ? "ok" : "warn");
-    },
-    async slow() {
-      const r = await timed("GET", "/api/slow");
-      log(`GET /api/slow · ${ms(r.ms)}`, String(r.status || "ERR"), kindOf(r.status));
-    },
-    async error() {
-      const r = await timed("GET", "/api/error");
-      log(`GET /api/error · ${ms(r.ms)}`, String(r.status || "ERR"), kindOf(r.status));
-    },
-    async notfound() {
-      const r = await timed("GET", "/this-page-does-not-exist");
-      log(`GET /this-page-does-not-exist · ${ms(r.ms)}`, String(r.status || "ERR"), kindOf(r.status));
-    },
   };
+  let cart = loadCart();
+  const cartCount = () => Object.values(cart).reduce((n, q) => n + (Number(q) || 0), 0);
 
-  document.querySelectorAll(".lab-btn").forEach((b) =>
-    b.addEventListener("click", async () => {
-      b.disabled = true;
-      try { await LAB[b.dataset.action](); } finally { b.disabled = false; pollMetrics(); }
-    })
-  );
-
-  // ---------------------------------------------------------------------------
-  // Live metrics: scrape our own /metrics like Prometheus does
-  // ---------------------------------------------------------------------------
-  const POLL_MS = 2000;
-  const MAX_POINTS = 61; // 2 minutes at 2 s
-  const WINDOW = 15; // samples for the 30 s KPIs
-  let history = []; // cumulative snapshots
-  let rates = []; // req/s between consecutive snapshots
-  let hoverIdx = null;
-
-  function parseMetrics(text) {
-    const samples = [];
-    for (const line of text.split("\n")) {
-      if (!line || line[0] === "#") continue;
-      const m = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(.*)\})?\s+(\S+)/);
-      if (!m) continue;
-      const labels = {};
-      if (m[2]) for (const lm of m[2].matchAll(/([a-zA-Z_]\w*)="((?:[^"\\]|\\.)*)"/g)) labels[lm[1]] = lm[2];
-      samples.push({ name: m[1], labels, value: parseFloat(m[3]) });
+  function updateBadge(bump = false) {
+    const badge = $("#cart-count");
+    const n = cartCount();
+    badge.textContent = n > 99 ? "99+" : String(n);
+    badge.hidden = n === 0;
+    $("#cart-link").setAttribute("aria-label", `Cart, ${n} item${n === 1 ? "" : "s"}`);
+    if (bump) {
+      badge.classList.remove("bump");
+      void badge.offsetWidth; // restart the animation
+      badge.classList.add("bump");
     }
-    return samples;
   }
-  const sum = (samples, name, pred = () => true) =>
-    samples.reduce((s, x) => (x.name === name && pred(x.labels) ? s + x.value : s), 0);
+  function saveCart(bump = false) {
+    try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) { /* private mode */ }
+    updateBadge(bump);
+  }
+  function addToCart(id) {
+    const before = cart[id] || 0;
+    cart[id] = Math.min(10, before + 1);
+    saveCart(true);
+    return cart[id] > before;
+  }
 
-  async function pollMetrics() {
-    let text;
-    try {
-      const r = await fetch("/metrics", { cache: "no-store" });
-      if (!r.ok) throw new Error();
-      text = await r.text();
-    } catch (e) {
-      setStatus("down", "Offline");
+  function flash(btn) {
+    if (btn.classList.contains("added")) return;
+    const html = btn.innerHTML;
+    btn.classList.add("added");
+    btn.innerHTML = `${icon("check")}Added`;
+    setTimeout(() => { btn.classList.remove("added"); btn.innerHTML = html; }, 1200);
+  }
+
+  document.addEventListener("click", (e) => {
+    const add = e.target.closest("[data-add]");
+    if (add) {
+      const ok = addToCart(add.dataset.add);
+      flash(add);
+      toast(ok ? "Added to your cart" : "You can buy up to 10 of each item", {
+        kind: ok ? "success" : "error",
+        link: { href: "/cart", text: "View cart" },
+      });
       return;
     }
-    setStatus("live", "Live");
-    const s = parseMetrics(text);
-    const snap = {
-      t: performance.now() / 1000,
-      total: sum(s, "http_requests_total"),
-      err: sum(s, "http_requests_total", (l) => (l.status || "").startsWith("5")),
-      durSum: sum(s, "http_request_duration_seconds_sum"),
-      durCount: sum(s, "http_request_duration_seconds_count"),
-      ok: sum(s, "app_orders_total", (l) => l.status === "success"),
-      failed: sum(s, "app_orders_total", (l) => l.status === "failed"),
-      revenue: sum(s, "app_revenue_dollars_total"),
-      users: sum(s, "app_active_users"),
-    };
-    const prev = history.at(-1);
-    if (prev && snap.total < prev.total) { history = []; rates = []; } // app restarted: counters reset
-    if (prev && history.length) {
-      const dt = snap.t - prev.t;
-      if (dt > 0.2) rates.push(Math.max(0, (snap.total - prev.total) / dt));
-      else return; // ignore an extra poll fired right after another
+    const buy = e.target.closest("[data-buy]");
+    if (buy) {
+      if (!cart[buy.dataset.buy]) addToCart(buy.dataset.buy);
+      location.href = "/cart";
     }
-    history.push(snap);
-    if (history.length > MAX_POINTS) history.shift();
-    if (rates.length > MAX_POINTS - 1) rates.shift();
-    renderKpis();
-    drawSpark();
-  }
-
-  function setStatus(state, text) {
-    $("#status").dataset.state = state;
-    $("#status-text").textContent = text;
-  }
-
-  function renderKpis() {
-    const b = history.at(-1);
-    const a = history.at(Math.max(0, history.length - 1 - WINDOW));
-    // Headline rate: 10 s average, steadier than a single 2 s sample.
-    const r0 = history.at(Math.max(0, history.length - 6));
-    $("#rps-now").textContent = b.t > r0.t ? ((b.total - r0.total) / (b.t - r0.t)).toFixed(1) : "0.0";
-    $("#kpi-total").textContent = int.format(Math.round(b.total));
-    $("#kpi-rev").textContent = usd.format(b.revenue);
-    $("#kpi-users").textContent = int.format(Math.round(b.users));
-    $("#kpi-orders").textContent = int.format(Math.round(b.ok));
-    $("#kpi-orders-sub").textContent = `${int.format(Math.round(b.failed))} failed`;
-
-    const dTotal = b.total - a.total;
-    const health = $("#kpi-err-health");
-    if (dTotal > 0) {
-      const er = (b.err - a.err) / dTotal;
-      $("#kpi-err").textContent = `${(er * 100).toFixed(1)}%`;
-      const level = er > 0.05 ? "crit" : er > 0.02 ? "warn" : "good";
-      health.dataset.level = level;
-      health.textContent = { good: "Healthy", warn: "Elevated", crit: "High" }[level];
-      health.hidden = false;
-    } else {
-      $("#kpi-err").textContent = "–";
-      health.hidden = true;
-    }
-    const dCount = b.durCount - a.durCount;
-    $("#kpi-lat").textContent = dCount > 0 ? ms(((b.durSum - a.durSum) / dCount) * 1000) : "–";
-  }
-
-  // Sparkline: one series (no legend), 2px line, light area, crosshair tooltip.
-  const svg = $("#spark-svg");
-  const tip = $("#spark-tip");
-  const NS = "http://www.w3.org/2000/svg";
-  let geom = null;
-
-  function niceMax(v) {
-    if (v <= 1) return 1;
-    const p = Math.pow(10, Math.floor(Math.log10(v)));
-    const n = v / p;
-    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
-  }
-
-  function drawSpark() {
-    const w = svg.clientWidth, h = svg.clientHeight;
-    if (!w || !h) return;
-    const css = getComputedStyle(root);
-    const color = css.getPropertyValue("--series-1").trim();
-    const grid = css.getPropertyValue("--grid").trim();
-    const axis = css.getPropertyValue("--axis").trim();
-    const text2 = css.getPropertyValue("--text-2").trim();
-    const surface = css.getPropertyValue("--surface").trim();
-
-    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    svg.replaceChildren();
-    $("#spark-empty").hidden = rates.length >= 2;
-
-    const padTop = 16, padBottom = 2;
-    const yMax = niceMax(Math.max(...rates, 0.5) * 1.15);
-    const step = w / (MAX_POINTS - 2);
-    const x = (i) => w - (rates.length - 1 - i) * step;
-    const y = (v) => h - padBottom - (v / yMax) * (h - padTop - padBottom);
-    geom = { x, y, step };
-
-    const el = (tag, attrs) => {
-      const n = document.createElementNS(NS, tag);
-      for (const k in attrs) n.setAttribute(k, attrs[k]);
-      svg.appendChild(n);
-      return n;
-    };
-    // Recessive grid: a hairline at the top of the scale and the mid line, a firmer baseline.
-    el("line", { x1: 0, x2: w, y1: y(yMax), y2: y(yMax), stroke: grid, "stroke-width": 1 });
-    el("line", { x1: 0, x2: w, y1: y(yMax / 2), y2: y(yMax / 2), stroke: grid, "stroke-width": 1 });
-    el("line", { x1: 0, x2: w, y1: h - padBottom, y2: h - padBottom, stroke: axis, "stroke-width": 1 });
-    const lbl = el("text", { x: 0, y: y(yMax) - 4, fill: text2, "font-size": 11 });
-    lbl.textContent = `${yMax} req/s`;
-
-    if (rates.length < 2) return;
-    const pts = rates.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
-    el("path", {
-      d: `M${x(0)},${h - padBottom}L${pts.join("L")}L${x(rates.length - 1)},${h - padBottom}Z`,
-      fill: color, "fill-opacity": 0.12, stroke: "none",
-    });
-    el("path", { d: `M${pts.join("L")}`, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
-
-    const i = hoverIdx != null && hoverIdx < rates.length ? hoverIdx : null;
-    if (i != null) {
-      el("line", { x1: x(i), x2: x(i), y1: padTop - 6, y2: h - padBottom, stroke: axis, "stroke-width": 1 });
-      el("circle", { cx: x(i), cy: y(rates[i]), r: 4.5, fill: color, stroke: surface, "stroke-width": 2 });
-      const ago = Math.round(((rates.length - 1 - i) * POLL_MS) / 1000);
-      tip.innerHTML = `<strong>${rates[i].toFixed(2)} req/s</strong><br>${ago === 0 ? "now" : `${ago} s ago`}`;
-      tip.style.left = `${Math.min(Math.max(x(i), 50), w - 50)}px`;
-      tip.hidden = false;
-    } else {
-      tip.hidden = true;
-      // Direct label on the latest point only.
-      el("circle", { cx: x(rates.length - 1), cy: y(rates.at(-1)), r: 3.5, fill: color, stroke: surface, "stroke-width": 2 });
-    }
-    svg.setAttribute("aria-label", `Requests per second over the last 2 minutes. Latest ${rates.at(-1).toFixed(1)}, peak ${Math.max(...rates).toFixed(1)}.`);
-  }
-
-  svg.addEventListener("pointermove", (e) => {
-    if (!geom || rates.length < 2) return;
-    const px = e.clientX - svg.getBoundingClientRect().left;
-    const i = Math.round(rates.length - 1 - (svg.clientWidth - px) / geom.step);
-    hoverIdx = Math.min(rates.length - 1, Math.max(0, i));
-    drawSpark();
   });
-  svg.addEventListener("pointerleave", () => { hoverIdx = null; drawSpark(); });
-  window.addEventListener("resize", drawSpark);
+
+  // Keep several open tabs in step.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== KEY) return;
+    cart = loadCart();
+    updateBadge();
+    if (cartPage && !cartPage.dataset.done) renderCart();
+  });
 
   // ---------------------------------------------------------------------------
-  // Boot
+  // Search suggestions
   // ---------------------------------------------------------------------------
-  renderCart();
-  loadProducts();
-  pollMetrics();
-  setInterval(() => { if (!document.hidden) pollMetrics(); }, POLL_MS);
+  const q = $("#q");
+  const list = $("#suggest");
+  let catalog = null;
+  let catalogReq = null;
+  let options = [];
+  let active = -1;
+
+  const getCatalog = () =>
+    catalog
+      ? Promise.resolve(catalog)
+      : (catalogReq ||= fetch("/api/products")
+          .then((r) => (r.ok ? r.json() : []))
+          .catch(() => [])
+          .then((d) => (catalog = d)));
+
+  function closeSuggest() {
+    list.hidden = true;
+    q.setAttribute("aria-expanded", "false");
+    q.removeAttribute("aria-activedescendant");
+    active = -1;
+  }
+  function setActive(i) {
+    active = i;
+    options.forEach((li, j) => li.setAttribute("aria-selected", j === i ? "true" : "false"));
+    if (i >= 0) q.setAttribute("aria-activedescendant", options[i].id);
+    else q.removeAttribute("aria-activedescendant");
+  }
+
+  q.addEventListener("focus", getCatalog, { once: true });
+  q.addEventListener("input", async () => {
+    const term = q.value.trim();
+    if (!term) return closeSuggest();
+    const data = await getCatalog();
+    if (q.value.trim() !== term) return; // typed on meanwhile
+    const terms = term.toLowerCase().split(/\s+/);
+    const hits = data
+      .filter((p) => terms.every((t) => `${p.name} ${p.brand} ${p.category_name} ${p.keywords}`.toLowerCase().includes(t)))
+      .slice(0, 6);
+    list.innerHTML =
+      hits
+        .map((p, i) => `<li role="option" id="sg-${i}" data-href="/product/${p.id}">${art(p.icon, p.hue)}<span class="s-name">${esc(p.name)}</span><span class="s-cat">${esc(p.category_name)}</span></li>`)
+        .join("") +
+      `<li role="option" class="s-all" id="sg-${hits.length}" data-href="/search?q=${encodeURIComponent(term)}">${icon("search")}<span class="s-name">Search for “${esc(term)}”</span></li>`;
+    options = $$("li", list);
+    list.hidden = false;
+    q.setAttribute("aria-expanded", "true");
+    setActive(-1);
+  });
+  q.addEventListener("keydown", (e) => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((active + 1) % options.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active <= 0 ? options.length - 1 : active - 1); }
+    else if (e.key === "Escape") closeSuggest();
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); location.href = options[active].dataset.href; }
+  });
+  list.addEventListener("mousedown", (e) => {
+    const li = e.target.closest("li[data-href]");
+    if (li) { e.preventDefault(); location.href = li.dataset.href; }
+  });
+  q.addEventListener("blur", () => setTimeout(closeSuggest, 120));
+
+  // Close the "More" menu when clicking elsewhere.
+  document.addEventListener("click", (e) => {
+    const more = $(".more[open]");
+    if (more && !more.contains(e.target)) more.removeAttribute("open");
+  });
+
+  // ---------------------------------------------------------------------------
+  // Home: offer carousel and the deals countdown
+  // ---------------------------------------------------------------------------
+  const carousel = $("#carousel");
+  if (carousel) {
+    const track = $("#slides");
+    const slides = $$(".slide", track);
+    const dots = $$("#dots button");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let index = 0;
+    let timer = null;
+    slides.forEach((s) => { s.draggable = false; });
+
+    const go = (k) => {
+      index = (k + slides.length) % slides.length;
+      track.style.transform = `translateX(-${index * 100}%)`;
+      slides.forEach((s, j) => {
+        s.setAttribute("aria-hidden", j === index ? "false" : "true");
+        s.tabIndex = j === index ? 0 : -1;
+      });
+      dots.forEach((d, j) => d.setAttribute("aria-current", j === index ? "true" : "false"));
+    };
+    const stop = () => clearInterval(timer);
+    const play = () => { stop(); if (!reduce) timer = setInterval(() => go(index + 1), 5000); };
+
+    $(".prev", carousel).addEventListener("click", () => { go(index - 1); play(); });
+    $(".next", carousel).addEventListener("click", () => { go(index + 1); play(); });
+    dots.forEach((d, j) => d.addEventListener("click", () => { go(j); play(); }));
+    carousel.addEventListener("mouseenter", stop);
+    carousel.addEventListener("mouseleave", play);
+    carousel.addEventListener("focusin", stop);
+    carousel.addEventListener("focusout", play);
+
+    // Swipe on touch screens; a swipe must not also follow the slide's link.
+    let startX = null;
+    let swiped = false;
+    track.addEventListener("pointerdown", (e) => { startX = e.clientX; swiped = false; });
+    track.addEventListener("pointerup", (e) => {
+      if (startX == null) return;
+      const dx = e.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 50) { swiped = true; go(index + (dx < 0 ? 1 : -1)); play(); }
+    });
+    track.addEventListener("click", (e) => { if (swiped) { e.preventDefault(); swiped = false; } });
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : play()));
+
+    go(0);
+    play();
+  }
+
+  // Product rails: arrow buttons on devices with a mouse.
+  $$(".rail").forEach((rail) => {
+    const holder = document.createElement("div");
+    holder.className = "rail-box";
+    rail.before(holder);
+    holder.appendChild(rail);
+    const button = (dir) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `rail-btn ${dir}`;
+      b.setAttribute("aria-label", dir === "prev" ? "Scroll left" : "Scroll right");
+      b.innerHTML = icon(dir === "prev" ? "chev-l" : "chev-r");
+      b.addEventListener("click", () =>
+        rail.scrollBy({ left: (dir === "prev" ? -0.8 : 0.8) * rail.clientWidth, behavior: "smooth" })
+      );
+      holder.appendChild(b);
+      return b;
+    };
+    const prev = button("prev");
+    const next = button("next");
+    const update = () => {
+      prev.hidden = rail.scrollLeft < 8;
+      next.hidden = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
+    };
+    rail.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  });
+
+  const countdown = $("#countdown");
+  if (countdown) {
+    const pad = (n) => String(n).padStart(2, "0");
+    const tick = () => {
+      const now = new Date();
+      const end = new Date(now);
+      end.setHours(24, 0, 0, 0);
+      let s = Math.max(0, Math.floor((end - now) / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      s %= 60;
+      countdown.textContent = `${pad(h)}h : ${pad(m)}m : ${pad(s)}s`;
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Listing: filters apply as soon as they change
+  // ---------------------------------------------------------------------------
+  $$(".autosubmit").forEach((el) => el.addEventListener("change", () => el.form.submit()));
+
+  // On narrow screens the filter panel starts collapsed.
+  const filters = $(".filters");
+  const fToggle = $(".f-toggle");
+  if (filters && fToggle) {
+    const setOpen = (open) => {
+      filters.classList.toggle("collapsed", !open);
+      fToggle.setAttribute("aria-expanded", String(open));
+      fToggle.textContent = open ? "Hide" : "Show";
+    };
+    setOpen(!window.matchMedia("(max-width: 900px)").matches);
+    fToggle.addEventListener("click", () => setOpen(filters.classList.contains("collapsed")));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Product page: delivery date by pincode
+  // ---------------------------------------------------------------------------
+  const pinForm = $("#pin-form");
+  if (pinForm) {
+    const pdp = $(".pdp");
+    const input = $("#pin");
+    const out = $("#pin-result");
+    const check = () => {
+      const v = input.value.trim();
+      if (!/^[1-9]\d{5}$/.test(v)) {
+        out.className = "pin-result err";
+        out.textContent = "Please enter a valid 6-digit pincode.";
+        return;
+      }
+      try { localStorage.setItem("instakart.pin", v); } catch (e) { /* ignore */ }
+      const fast = pdp.dataset.fast === "1";
+      const free = Number(pdp.dataset.price) >= FREE_ABOVE;
+      out.className = "pin-result";
+      out.innerHTML =
+        `Delivery to <b>${esc(v)}</b> by <b>${deliveryDate(fast, Number(v))}</b> | ` +
+        (free ? '<b class="green">Free</b>' : inr(40)) +
+        (fast ? " · Insta delivery" : "");
+    };
+    pinForm.addEventListener("submit", (e) => { e.preventDefault(); check(); });
+    input.addEventListener("input", () => { input.value = input.value.replace(/\D/g, "").slice(0, 6); });
+    try {
+      const saved = localStorage.getItem("instakart.pin");
+      if (saved) { input.value = saved; check(); }
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cart page
+  // ---------------------------------------------------------------------------
+  const cartPage = $("#cart-page");
+  let renderCart = () => {};
+  if (cartPage) {
+    const items = JSON.parse($("#catalog").textContent);
+    const byId = Object.fromEntries(items.map((p) => [String(p.id), p]));
+    const FEE = Number(cartPage.dataset.fee);
+    const FREE = Number(cartPage.dataset.freeAbove);
+    const box = $("#cart-items");
+    const lines = () =>
+      Object.entries(cart)
+        .filter(([id, qty]) => byId[id] && qty > 0)
+        .map(([id, qty]) => ({ p: byId[id], qty: Math.min(10, Number(qty)) }));
+
+    // Forget ids that are no longer in the catalog.
+    for (const id of Object.keys(cart)) if (!byId[id]) delete cart[id];
+    saveCart();
+
+    const showPanels = (on) => {
+      $("#price-box").hidden = !on;
+      $("#place-bar").hidden = !on;
+      cartPage.classList.toggle("solo", !on);
+    };
+
+    renderCart = () => {
+      const ls = lines();
+      if (!ls.length) {
+        box.innerHTML = $("#tpl-empty").innerHTML;
+        $("#cart-n").textContent = "";
+        showPanels(false);
+        return;
+      }
+      const sum = (f) => ls.reduce((s, l) => s + f(l), 0);
+      const n = sum((l) => l.qty);
+      const mrp = sum((l) => l.p.mrp * l.qty);
+      const price = sum((l) => l.p.price * l.qty);
+      const delivery = price >= FREE ? 0 : FEE;
+
+      $("#cart-n").textContent = `(${n})`;
+      box.innerHTML = ls
+        .map(({ p, qty }) => `
+        <div class="cart-item">
+          <a href="/product/${p.id}" tabindex="-1" aria-hidden="true"><div class="pimg pimg-sm" style="--h:${Number(p.hue)}">${art(p.icon, p.hue)}</div></a>
+          <div>
+            <a class="ci-name" href="/product/${p.id}">${esc(p.name)}</a>
+            <div class="ci-seller">Seller: InstaRetail${p.fast ? `<span class="insta">${icon("bolt")}Insta</span>` : ""}</div>
+            <div class="price-row"><s class="mrp">${inr(p.mrp * qty)}</s><span class="price">${inr(p.price * qty)}</span><span class="off">${p.discount}% off</span></div>
+            <div class="ci-ctrls">
+              <div class="stepper" role="group" aria-label="Quantity of ${esc(p.name)}">
+                <button type="button" data-act="dec" data-id="${p.id}" aria-label="Decrease quantity"${qty <= 1 ? " disabled" : ""}>−</button>
+                <output>${qty}</output>
+                <button type="button" data-act="inc" data-id="${p.id}" aria-label="Increase quantity"${qty >= 10 ? " disabled" : ""}>+</button>
+              </div>
+              <button type="button" class="ci-remove" data-act="rm" data-id="${p.id}">Remove</button>
+            </div>
+          </div>
+          <div class="ci-del">Delivery by ${deliveryDate(p.fast, p.id)}</div>
+        </div>`)
+        .join("");
+
+      $("#pd-items").textContent = `Price (${n} item${n === 1 ? "" : "s"})`;
+      $("#pd-mrp").textContent = inr(mrp);
+      $("#pd-disc").textContent = `−${inr(mrp - price)}`;
+      $("#pd-del").innerHTML = delivery ? inr(delivery) : `<s class="muted">${inr(FEE)}</s> <b class="green">Free</b>`;
+      $("#pd-total").textContent = inr(price + delivery);
+      $("#pd-save").textContent = `You will save ${inr(mrp - price + (delivery ? 0 : FEE))} on this order`;
+      showPanels(true);
+    };
+
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const id = b.dataset.id;
+      if (b.dataset.act === "inc") cart[id] = Math.min(10, (cart[id] || 0) + 1);
+      if (b.dataset.act === "dec") cart[id] = Math.max(1, (cart[id] || 1) - 1);
+      if (b.dataset.act === "rm") {
+        delete cart[id];
+        toast("Item removed from your cart");
+      }
+      saveCart();
+      renderCart();
+    });
+
+    $("#place-order").addEventListener("click", async () => {
+      const ls = lines();
+      if (!ls.length) return;
+      const btn = $("#place-order");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>Placing order…';
+      try {
+        const r = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: ls.map((l) => ({ id: l.p.id, qty: l.qty })) }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok) {
+          cart = {};
+          saveCart();
+          cartPage.dataset.done = "1";
+          box.innerHTML = $("#tpl-done").innerHTML;
+          $(".done-id", box).textContent = data.order_id;
+          $(".done-total", box).textContent = inr(data.total);
+          $("#cart-n").textContent = "";
+          showPanels(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          toast(data.error || `Order failed (HTTP ${r.status}). Please try again.`, { kind: "error" });
+        }
+      } catch (err) {
+        toast("Network error. Please try again.", { kind: "error" });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Place order";
+      }
+    });
+
+    renderCart();
+  }
+
+  updateBadge();
 })();

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}{{ m.short(p) }} · InstaKart{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <article class="panel pdp" data-product="{{ p.id }}" data-price="{{ p.price }}" data-fast="{{ 1 if p.fast else 0 }}">
+    <div class="pdp-media">
+      <div class="pdp-stage">
+        {{ m.pimg(p, "lg") }}
+      </div>
+      <div class="pdp-actions">
+        <button type="button" class="btn btn-cart btn-lg" data-add="{{ p.id }}">{{ m.icon('cart') }}Add to cart</button>
+        <button type="button" class="btn btn-buy btn-lg" data-buy="{{ p.id }}">{{ m.icon('bolt') }}Buy now</button>
+      </div>
+    </div>
+
+    <div class="pdp-info">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>{{ m.icon('chev-r') }}
+        <a href="/category/{{ p.category }}">{{ p.category_name }}</a>{{ m.icon('chev-r') }}
+        <a href="/search?q={{ p.brand|urlencode }}">{{ p.brand }}</a>
+      </nav>
+      <h1 class="pdp-title">{{ p.name }}</h1>
+      <div class="card-meta">
+        {{ m.rating(p) }}<span class="muted">{{ p.reviews|compact }} Ratings &amp; {{ (p.reviews // 9)|compact }} Reviews</span>{{ m.insta(p) }}
+      </div>
+
+      <div class="special">Special price</div>
+      <div class="pdp-price">
+        <span class="price">{{ p.price|inr }}</span><s class="mrp">{{ p.mrp|inr }}</s><span class="off">{{ p.discount }}% off</span>
+      </div>
+
+      <section class="offers" aria-labelledby="offers-title">
+        <h2 id="offers-title">Available offers</h2>
+        <ul>
+          <li>{{ m.icon('offer') }}<span><b>Bank Offer</b> 10% instant discount on credit card EMI, up to {{ 1500|inr }}</span></li>
+          <li>{{ m.icon('offer') }}<span><b>Special Price</b> {{ p.discount }}% off, already included in the price</span></li>
+          <li>{{ m.icon('offer') }}<span><b>Free Delivery</b> on orders of {{ free_above|inr }} or more</span></li>
+        </ul>
+      </section>
+
+      <div class="spec">
+        <span class="spec-label">Delivery</span>
+        <div>
+          <form class="pin" id="pin-form" novalidate>
+            {{ m.icon('pin') }}
+            <input id="pin" inputmode="numeric" maxlength="6" placeholder="Enter delivery pincode" aria-label="Delivery pincode" autocomplete="postal-code">
+            <button type="submit">Check</button>
+          </form>
+          <p class="pin-result" id="pin-result" aria-live="polite">Enter a 6-digit pincode to see the delivery date.</p>
+        </div>
+      </div>
+
+      <div class="spec">
+        <span class="spec-label">Highlights</span>
+        <ul class="hl">{% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}</ul>
+      </div>
+
+      <div class="spec">
+        <span class="spec-label">Seller</span>
+        <div>
+          <span class="seller">InstaRetail</span> <span class="rate rate-sm">4.8{{ m.icon('star', 'ic star') }}</span>
+          <ul class="hl"><li>7 days replacement</li><li>GST invoice available</li></ul>
+        </div>
+      </div>
+
+      <div class="assure">
+        <span>{{ m.icon('truck') }}{% if p.price >= free_above %}Free delivery{% else %}{{ 40|inr }} delivery{% endif %}</span>
+        <span>{{ m.icon('return') }}7-day replacement</span>
+        <span>{{ m.icon('shield') }}1 year warranty</span>
+      </div>
+    </div>
+  </article>
+
+  <section class="panel row-panel" aria-labelledby="similar-title">
+    <div class="row-head"><h2 id="similar-title">Similar products</h2></div>
+    <div class="rail">
+      {% for s in similar %}{{ m.tile(s) }}{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

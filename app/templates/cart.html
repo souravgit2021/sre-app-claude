@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}Shopping cart · InstaKart{% endblock %}
+
+{% block content %}
+<div class="wrap cart-wrap" id="cart-page" data-free-above="{{ free_above }}" data-fee="{{ fee }}">
+  <section class="panel cart-main" aria-labelledby="cart-title">
+    <div class="cart-head">
+      <h1 id="cart-title">My Cart <span class="muted" id="cart-n"></span></h1>
+      <span class="small muted">{{ m.icon('truck') }}Free delivery on orders of {{ free_above|inr }} or more</span>
+    </div>
+    <div id="cart-items" aria-live="polite">
+      <div class="cart-loading muted">Loading your cart…</div>
+    </div>
+    <div class="place-bar" id="place-bar" hidden>
+      <button type="button" class="btn btn-buy btn-lg" id="place-order">Place order</button>
+    </div>
+  </section>
+
+  <aside class="panel price-box" id="price-box" aria-labelledby="price-title" hidden>
+    <h2 id="price-title">Price details</h2>
+    <dl>
+      <div><dt id="pd-items">Price (0 items)</dt><dd id="pd-mrp">₹0</dd></div>
+      <div><dt>Discount</dt><dd class="green" id="pd-disc">−₹0</dd></div>
+      <div><dt>Delivery charges</dt><dd id="pd-del">Free</dd></div>
+      <div class="total"><dt>Total amount</dt><dd id="pd-total">₹0</dd></div>
+    </dl>
+    <p class="save" id="pd-save"></p>
+    <p class="secure">{{ m.icon('shield') }}Payments here are simulated. Each order is counted in Prometheus.</p>
+  </aside>
+</div>
+
+<template id="tpl-empty">
+  <div class="cart-empty">
+    <div class="cart-empty-art">{{ m.art('tag', 220) }}</div>
+    <h2>Your cart is empty!</h2>
+    <p class="muted">Add items to it now.</p>
+    <a class="btn btn-primary" href="/">Shop now</a>
+  </div>
+</template>
+
+<template id="tpl-done">
+  <div class="order-done">
+    <div class="done-check">{{ m.icon('check') }}</div>
+    <h2>Order placed successfully!</h2>
+    <p class="muted">Order ID <b class="done-id"></b> · Total <b class="done-total"></b></p>
+    <p class="done-metric small">Counted in <code>app_orders_total{status="success"}</code> and <code>app_revenue_rupees_total</code>.</p>
+    <div class="done-actions">
+      <a class="btn btn-primary" href="/">Continue shopping</a>
+      <a class="btn btn-ghost-blue" href="/monitor">{{ m.icon('chart') }}See it on Live Ops</a>
+    </div>
+  </div>
+</template>
+
+<script type="application/json" id="catalog">{{ catalog|tojson }}</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% import "_macros.html" as m with context %}<!doctype html>
+<html lang="en" data-v="{{ version }}" data-free-above="{{ free_above }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}InstaKart · Shop in a flash{% endblock %}</title>
+  <meta name="description" content="InstaKart is a demo online store whose every click is measured with Prometheus and charted in Grafana.">
+  <meta name="theme-color" content="#2457d6">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo-mark.svg') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ version }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="/" aria-label="InstaKart home">
+      <img class="brand-mark" src="{{ url_for('static', filename='logo-mark.svg') }}?v={{ version }}" width="38" height="38" alt="">
+      <span class="wordmark">
+        <span class="wm">Insta<em>Kart</em></span>
+        <span class="tagline">Shop in a flash{{ m.icon('bolt') }}</span>
+      </span>
+    </a>
+
+    <form class="search" action="/search" role="search" autocomplete="off">
+      <input id="q" name="q" type="search" value="{{ q or '' }}" placeholder="Search for products, brands and more"
+             aria-label="Search products" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+      <button type="submit" aria-label="Search">{{ m.icon('search') }}</button>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+    </form>
+
+    <nav class="top-actions" aria-label="Account and tools">
+      <a class="top-link" href="/monitor">{{ m.icon('chart') }}<span>Live Ops</span></a>
+      <details class="more">
+        <summary class="top-link"><span>More</span>{{ m.icon('chev-d', 'ic chev') }}</summary>
+        <div class="menu">
+          <a href="{{ grafana_url }}/d/instakart-app" target="_blank" rel="noopener">Grafana dashboard{{ m.icon('external') }}</a>
+          <a href="{{ prometheus_url }}/targets" target="_blank" rel="noopener">Prometheus targets{{ m.icon('external') }}</a>
+          <a href="{{ prometheus_url }}/alerts" target="_blank" rel="noopener">Prometheus alerts{{ m.icon('external') }}</a>
+          <a href="/metrics" target="_blank" rel="noopener">Raw /metrics{{ m.icon('external') }}</a>
+          <a href="/api" target="_blank" rel="noopener">API endpoints{{ m.icon('external') }}</a>
+        </div>
+      </details>
+      <a class="top-link cart-link" href="/cart" id="cart-link" aria-label="Cart">
+        <span class="cart-ic">{{ m.icon('cart') }}<b id="cart-count" class="badge" hidden>0</b></span><span>Cart</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+{% block catbar %}
+<nav class="catbar" aria-label="Categories">
+  <div class="wrap catbar-in">
+    {% for c in categories %}
+    <a href="/category/{{ c.slug }}"{% if (category and category.slug == c.slug) or (p and p.category == c.slug) %} aria-current="page"{% endif %}>{{ c.name }}</a>
+    {% endfor %}
+  </div>
+</nav>
+{% endblock %}
+
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img src="{{ url_for('static', filename='logo.svg') }}?v={{ version }}" width="196" height="50" alt="InstaKart, Shop in a flash">
+      <p>InstaKart is a demo store for practising monitoring with Prometheus and Grafana. Orders, payments and deliveries are simulated.</p>
+    </div>
+    <div>
+      <h2>Shop</h2>
+      {% for c in categories %}<a href="/category/{{ c.slug }}">{{ c.name }}</a>{% endfor %}
+    </div>
+    <div>
+      <h2>Observability</h2>
+      <a href="/monitor">Live Ops</a>
+      <a href="{{ grafana_url }}/d/instakart-app" target="_blank" rel="noopener">Grafana dashboard</a>
+      <a href="{{ prometheus_url }}/targets" target="_blank" rel="noopener">Prometheus targets</a>
+      <a href="{{ prometheus_url }}/alerts" target="_blank" rel="noopener">Prometheus alerts</a>
+      <a href="/metrics">/metrics</a>
+    </div>
+    <div>
+      <h2>Help</h2>
+      <a href="/cart">Your cart</a>
+      <a href="/search?sort=discount">Top offers</a>
+      <a href="/api">API endpoints</a>
+      <a href="/health">Health check</a>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <div class="wrap foot-bar-in">
+      <span>{{ m.icon('bolt') }}Insta delivery</span>
+      <span>{{ m.icon('return') }}7-day replacement</span>
+      <span>{{ m.icon('truck') }}Free delivery over {{ free_above|inr }}</span>
+      <span class="grow"></span>
+      <span>© 2026 InstaKart · v{{ version }} · {{ env }}</span>
+    </div>
+  </div>
+</footer>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='app.js') }}?v={{ version }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
