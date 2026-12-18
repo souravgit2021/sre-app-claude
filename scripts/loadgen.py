@@ -17,6 +17,7 @@ RPS = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
 
 # (weight, method, path)
 ROUTES = [
+    (8, "GET", "/"),
     (40, "GET", "/api/products"),
     (25, "GET", "/api/products/{id}"),
     (20, "POST", "/api/orders"),
@@ -30,7 +31,7 @@ WEIGHTS = [r[0] for r in ROUTES]
 
 def hit():
     _, method, path = random.choices(ROUTES, weights=WEIGHTS)[0]
-    path = path.replace("{id}", str(random.randint(1, 6)))  # 5 and 6 -> 404
+    path = path.replace("{id}", str(random.randint(1, 8)))  # 7 and 8 -> 404
     req = urllib.request.Request(BASE + path, method=method, data=b"" if method == "POST" else None)
     try:
         with urllib.request.urlopen(req, timeout=10) as r:

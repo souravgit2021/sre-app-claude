@@ -8,8 +8,9 @@ import os
 import random
 import threading
 import time
+import uuid
 
-from flask import Flask, Response, g, jsonify, request
+from flask import Flask, Response, g, jsonify, render_template, request
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
     Counter,
@@ -19,7 +20,7 @@ from prometheus_client import (
     generate_latest,
 )
 
-APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
+APP_VERSION = os.getenv("APP_VERSION", "1.1.0")
 APP_ENV = os.getenv("APP_ENV", "dev")
 
 app = Flask(__name__)
@@ -66,12 +67,31 @@ ACTIVE_USERS = Gauge(
 APP_INFO = Info("app", "Application build information")
 APP_INFO.info({"version": APP_VERSION, "env": APP_ENV})
 
+GRAFANA_URL = os.getenv("GRAFANA_URL", "http://192.168.1.32:3000").rstrip("/")
+PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://192.168.1.32:9090").rstrip("/")
+
+# "hue" tints the product card artwork in the web UI; "icon" picks its drawing.
 PRODUCTS = [
-    {"id": 1, "name": "Keyboard", "price": 49.0},
-    {"id": 2, "name": "Mouse", "price": 19.0},
-    {"id": 3, "name": "Monitor", "price": 189.0},
-    {"id": 4, "name": "Headset", "price": 79.0},
+    {"id": 1, "name": "Mechanical Keyboard", "price": 89.0, "category": "Peripherals",
+     "tagline": "Hot-swap switches in an aluminium frame", "rating": 4.8, "reviews": 1204,
+     "icon": "keyboard", "hue": 215},
+    {"id": 2, "name": "Wireless Mouse", "price": 39.0, "category": "Peripherals",
+     "tagline": "Silent clicks and a 70-day battery", "rating": 4.6, "reviews": 892,
+     "icon": "mouse", "hue": 262},
+    {"id": 3, "name": "27\" 4K Monitor", "price": 329.0, "category": "Displays",
+     "tagline": "IPS panel, 99% sRGB, USB-C with 65 W charging", "rating": 4.7, "reviews": 431,
+     "icon": "monitor", "hue": 190},
+    {"id": 4, "name": "Studio Headset", "price": 129.0, "category": "Audio",
+     "tagline": "Active noise cancelling, 40-hour battery", "rating": 4.5, "reviews": 667,
+     "icon": "headset", "hue": 330},
+    {"id": 5, "name": "HD Webcam", "price": 69.0, "category": "Video",
+     "tagline": "1080p at 60 fps with auto light correction", "rating": 4.3, "reviews": 318,
+     "icon": "webcam", "hue": 28},
+    {"id": 6, "name": "Desk Speakers", "price": 149.0, "category": "Audio",
+     "tagline": "2.0 stereo with Bluetooth 5.3", "rating": 4.4, "reviews": 254,
+     "icon": "speaker", "hue": 150},
 ]
+PRODUCTS_BY_ID = {p["id"]: p for p in PRODUCTS}
 
 
 # ---------------------------------------------------------------------------
@@ -112,10 +132,22 @@ def _teardown(exc):
 # ---------------------------------------------------------------------------
 @app.get("/")
 def index():
+    return render_template(
+        "index.html",
+        version=APP_VERSION,
+        env=APP_ENV,
+        grafana_url=GRAFANA_URL,
+        prometheus_url=PROMETHEUS_URL,
+    )
+
+
+@app.get("/api")
+def api_index():
     return jsonify(
         app="demo-shop",
         version=APP_VERSION,
         endpoints=[
+            "GET / (web UI)",
             "GET /api/products",
             "GET /api/products/<id>",
             "POST /api/orders",
@@ -149,18 +181,40 @@ def get_product(pid):
 
 @app.post("/api/orders")
 def create_order():
+    """Place an order.
+
+    Body (optional): {"items": [{"id": 1, "qty": 2}, ...]} as sent by the web UI.
+    With no body (e.g. from loadgen.py) a random single-item order is placed.
+    """
+    payload = request.get_json(silent=True) or {}
+    items = []
+    if payload.get("items"):
+        for raw in payload["items"]:
+            try:
+                pid, qty = int(raw.get("id")), int(raw.get("qty", 1))
+            except (TypeError, ValueError, AttributeError):
+                return jsonify(error="invalid item"), 400
+            if pid not in PRODUCTS_BY_ID or not 1 <= qty <= 10:
+                return jsonify(error=f"invalid item id={pid} qty={qty}"), 400
+            items.append((PRODUCTS_BY_ID[pid], qty))
+    else:
+        items.append((random.choice(PRODUCTS), random.randint(1, 3)))
+
     time.sleep(random.uniform(0.05, 0.3))
     # ~5% of orders fail, e.g. a payment provider error.
     if random.random() < 0.05:
         ORDERS.labels("failed").inc()
-        return jsonify(error="payment declined"), 502
-    product = random.choice(PRODUCTS)
-    qty = random.randint(1, 3)
-    total = product["price"] * qty
+        return jsonify(error="Payment declined by the provider. Please try again."), 502
+
+    total = round(sum(p["price"] * q for p, q in items), 2)
     ORDERS.labels("success").inc()
     REVENUE.inc(total)
     ORDER_VALUE.observe(total)
-    return jsonify(product=product["name"], qty=qty, total=total), 201
+    return jsonify(
+        order_id=f"DS-{uuid.uuid4().hex[:8].upper()}",
+        items=[{"id": p["id"], "name": p["name"], "qty": q, "price": p["price"]} for p, q in items],
+        total=total,
+    ), 201
 
 
 @app.get("/api/slow")

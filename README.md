@@ -3,9 +3,21 @@
 A small Flask API that exposes HTTP and business metrics at `/metrics`, ready to be scraped by
 Prometheus (`192.168.1.32:9090`) and charted in Grafana (`192.168.1.32:3000`).
 
+Open `http://192.168.1.32:8000` for the web UI:
+- **Shop**: a product catalog with category filters, search and a cart. Checkout places a real order
+  (`app_orders_total`, `app_revenue_dollars_total`).
+- **Live metrics**: requests/sec, error rate, latency, orders, revenue and active users, read from the
+  app's own `/metrics` every 2 seconds.
+- **Traffic lab**: buttons that fire request bursts, orders, slow requests, 500s and 404s, so you can
+  watch them land in Grafana.
+- Links to the Grafana dashboard and Prometheus. Light and dark themes.
+
 ```
 app/
   app.py                 Flask app + Prometheus instrumentation
+  templates/index.html   Web UI page
+  static/style.css       Web UI styles
+  static/app.js          Web UI logic (cart, live metrics, traffic lab)
   requirements.txt
   Dockerfile
 docker-compose.yml       Run the app on port 8000 with Docker
@@ -45,5 +57,5 @@ Then add `prometheus/scrape-config.yml` to Prometheus, and import
 
 ## Endpoints
 
-`GET /`, `GET /health`, `GET /api/products`, `GET /api/products/<id>`, `POST /api/orders`
-(~5% fail with 502), `GET /api/slow` (0.5-2.5 s), `GET /api/error` (always 500), `GET /metrics`.
+`GET /` (web UI), `GET /api` (endpoint list), `GET /health`, `GET /api/products`, `GET /api/products/<id>`, `POST /api/orders`
+(optional body `{"items":[{"id":1,"qty":2}]}`; ~5% fail with 502), `GET /api/slow` (0.5-2.5 s), `GET /api/error` (always 500), `GET /metrics`.
