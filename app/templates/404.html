@@ -9,7 +9,10 @@
     <div class="nf-code" aria-hidden="true">4<span>{{ m.art('ball', 118, 'pi') }}</span>4</div>
     <h1>Unfortunately, the page you are looking for has been moved or deleted</h1>
     <p class="muted">This visit was counted too: it shows up in <code>http_requests_total</code> with <code>status="404"</code>.</p>
-    <a class="btn btn-primary" href="/">Go to homepage</a>
+    <div class="nf-actions">
+      <a class="btn btn-primary" href="/">Go to homepage{{ m.icon('arrow-r') }}</a>
+      <a class="btn btn-ghost-blue" href="/search?sort=discount">See today's deals</a>
+    </div>
   </section>
 </div>
 {% endblock %}

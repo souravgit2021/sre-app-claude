@@ -8,8 +8,9 @@
 <svg class="{{ cls }}" style="--h:{{ hue }}" aria-hidden="true" focusable="false"><use href="{{ sprite }}#p-{{ name }}"/></svg>
 {%- endmacro %}
 
-{% macro pimg(p, size="md") -%}
-<div class="pimg pimg-{{ size }}" style="--h:{{ p.hue }}">{{ art(p.icon, p.hue) }}</div>
+{# Product picture: tinted stage, soft floor shadow, optional "% off" tag. #}
+{% macro pimg(p, size="md", badge=False) -%}
+<div class="pimg pimg-{{ size }}" style="--h:{{ p.hue }}">{{ art(p.icon, p.hue) }}{% if badge %}<span class="off-tag">{{ p.discount }}% off</span>{% endif %}</div>
 {%- endmacro %}
 
 {% macro short(p) -%}
@@ -26,16 +27,11 @@
 
 {# Compact tile for the horizontal rails on the home and product pages. #}
 {% macro tile(p, deal=False) -%}
-<a class="tile" href="/product/{{ p.id }}">
-  {{ pimg(p, "sm") }}
+<a class="tile{% if deal %} tile-deal{% endif %}" href="/product/{{ p.id }}">
+  {{ pimg(p, "sm", badge=True) }}
   <span class="tile-name">{{ short(p) }}</span>
-  {% if deal %}
-  <span class="tile-deal">{{ p.discount }}% off</span>
-  <span class="tile-sub">Now {{ p.price|inr }}</span>
-  {% else %}
-  <span class="tile-price">{{ p.price|inr }} <s>{{ p.mrp|inr }}</s></span>
-  <span class="tile-sub">{{ p.brand }}</span>
-  {% endif %}
+  <span class="tile-price">{{ p.price|inr }}<s>{{ p.mrp|inr }}</s></span>
+  <span class="tile-sub">{{ rating(p) }}<span>{{ p.brand }}</span></span>
 </a>
 {%- endmacro %}
 
@@ -43,7 +39,8 @@
 {% macro card(p) -%}
 <article class="card">
   <a class="card-link" href="/product/{{ p.id }}">
-    {{ pimg(p) }}
+    {{ pimg(p, "md", badge=True) }}
+    <span class="card-brand">{{ p.brand }}</span>
     <h3 class="card-name">{{ p.name }}</h3>
   </a>
   <div class="card-meta">{{ rating(p) }}<span class="muted">({{ p.reviews|compact }})</span>{{ insta(p) }}</div>

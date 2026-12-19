@@ -5,6 +5,24 @@
 
 {% block content %}
 {% set n = items|length %}
+{% set hue = category.hue if category else 222 %}
+<section class="list-hero" style="--h:{{ hue }}">
+  <div class="wrap list-hero-in">
+    <div class="lh-copy">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>{{ m.icon('chev-r') }}
+        {% if category %}<span>{{ category.name }}</span>{% else %}<span>{{ 'Search' if q else 'All products' }}</span>{% endif %}
+      </nav>
+      <h1 id="results-title">
+        {% if q %}Results for “{{ q }}”{% if category %} in {{ category.name }}{% endif %}
+        {% elif category %}{{ category.name }}{% else %}All products{% endif %}
+      </h1>
+      <p>{{ n }} product{{ '' if n == 1 else 's' }}{% if n %} · prices from {{ items|map(attribute='price')|min|inr }}{% endif %}</p>
+    </div>
+    <div class="lh-art" aria-hidden="true">{{ m.art(category.icon if category else 'tag', hue) }}</div>
+  </div>
+</section>
+
 <div class="wrap listing">
   <aside class="panel filters" aria-labelledby="filters-title">
     <form id="filter-form" method="get" action="{{ request.path }}">
@@ -23,7 +41,7 @@
         <ul class="f-cats">
           <li><a href="/search{% if q %}?q={{ q|urlencode }}{% endif %}"{% if not category %} aria-current="page"{% endif %}>All categories</a></li>
           {% for c in categories %}
-          <li><a href="/category/{{ c.slug }}{% if q %}?q={{ q|urlencode }}{% endif %}"{% if category and category.slug == c.slug %} aria-current="page"{% endif %}>{{ c.name }}</a></li>
+          <li><a href="/category/{{ c.slug }}{% if q %}?q={{ q|urlencode }}{% endif %}"{% if category and category.slug == c.slug %} aria-current="page"{% endif %}>{{ m.art(c.icon, c.hue) }}{{ c.name }}</a></li>
           {% endfor %}
         </ul>
       </section>
@@ -41,38 +59,36 @@
         {% for r in [4, 3] %}
         <label class="f-opt"><input class="autosubmit" type="radio" name="rating" value="{{ r }}"{% if min_rating == r %} checked{% endif %}><span>{{ r }}★ &amp; above</span></label>
         {% endfor %}
-        <label class="f-opt"><input class="autosubmit" type="radio" name="rating" value=""{% if not min_rating %} checked{% endif %}>Any rating</label>
+        <label class="f-opt"><input class="autosubmit" type="radio" name="rating" value=""{% if not min_rating %} checked{% endif %}><span>Any rating</span></label>
       </fieldset>
 
       <fieldset class="f-sec">
         <legend>Discount</legend>
         {% for d in [50, 40, 30, 10] %}
-        <label class="f-opt"><input class="autosubmit" type="radio" name="discount" value="{{ d }}"{% if min_discount == d %} checked{% endif %}>{{ d }}% or more</label>
+        <label class="f-opt"><input class="autosubmit" type="radio" name="discount" value="{{ d }}"{% if min_discount == d %} checked{% endif %}><span>{{ d }}% or more</span></label>
         {% endfor %}
-        <label class="f-opt"><input class="autosubmit" type="radio" name="discount" value=""{% if not min_discount %} checked{% endif %}>Any discount</label>
+        <label class="f-opt"><input class="autosubmit" type="radio" name="discount" value=""{% if not min_discount %} checked{% endif %}><span>Any discount</span></label>
       </fieldset>
 
       <noscript><button class="btn btn-primary btn-sm" type="submit">Apply filters</button></noscript>
     </form>
   </aside>
 
-  <section class="panel results" aria-labelledby="results-title">
-    <div class="results-head">
-      <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="/">Home</a>{{ m.icon('chev-r') }}
-        {% if category %}<span>{{ category.name }}</span>{% else %}<span>{{ 'Search' if q else 'All products' }}</span>{% endif %}
-      </nav>
-      <h1 id="results-title">
-        {% if q %}Showing {{ n }} result{{ '' if n == 1 else 's' }} for “{{ q }}”{% if category %} in {{ category.name }}{% endif %}
-        {% elif category %}{{ category.name }} <span class="muted">({{ n }} product{{ '' if n == 1 else 's' }})</span>
-        {% else %}All products <span class="muted">({{ n }})</span>{% endif %}
-      </h1>
+  <section class="results" aria-labelledby="results-title">
+    <div class="panel results-head">
       <nav class="sortbar" aria-label="Sort by">
         <span>Sort by</span>
         {% for key, s in sorts.items() %}
         <a href="{{ url_with(sort='' if key == 'relevance' else key) }}"{% if sort == key %} aria-current="true"{% endif %}>{{ s[0] }}</a>
         {% endfor %}
       </nav>
+      {% if max_price or min_rating or min_discount %}
+      <div class="active-filters" aria-label="Active filters">
+        {% if max_price %}<a class="af" href="{{ url_with(max_price='') }}">Up to {{ max_price|inr }}{{ m.icon('close') }}<span class="sr-only">(remove)</span></a>{% endif %}
+        {% if min_rating %}<a class="af" href="{{ url_with(rating='') }}">{{ min_rating }}★ &amp; above{{ m.icon('close') }}<span class="sr-only">(remove)</span></a>{% endif %}
+        {% if min_discount %}<a class="af" href="{{ url_with(discount='') }}">{{ min_discount }}% or more off{{ m.icon('close') }}<span class="sr-only">(remove)</span></a>{% endif %}
+      </div>
+      {% endif %}
     </div>
 
     {% if items %}
@@ -80,11 +96,11 @@
       {% for it in items %}{{ m.card(it) }}{% endfor %}
     </div>
     {% else %}
-    <div class="empty">
-      <svg class="pi empty-art" style="--h:220" aria-hidden="true"><use href="{{ sprite }}#p-tag"/></svg>
+    <div class="panel empty">
+      <div class="empty-art">{{ m.art('tag', 220) }}</div>
       <h2>Sorry, no results found!</h2>
       <p class="muted">Check the spelling, remove a filter, or search for something else, like “phone” or “shoes”.</p>
-      <a class="btn btn-primary" href="/search">Browse all products</a>
+      <a class="btn btn-primary" href="/search">Browse all products{{ m.icon('arrow-r') }}</a>
     </div>
     {% endif %}
   </section>

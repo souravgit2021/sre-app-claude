@@ -1,81 +1,139 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 
-{% block catbar %}
-<nav class="catstrip" aria-label="Categories">
-  <div class="wrap catstrip-in">
-    <a class="cat" href="/search?sort=discount">
-      <span class="cat-ic" style="--h:45">{{ m.art('tag', 45) }}</span><span>Top Offers</span>
-    </a>
-    {% for c in categories %}
-    <a class="cat" href="/category/{{ c.slug }}">
-      <span class="cat-ic" style="--h:{{ c.hue }}">{{ m.art(c.icon, c.hue) }}</span><span>{{ c.name }}</span>
-    </a>
-    {% endfor %}
-  </div>
-</nav>
-{% endblock %}
+{% block body_class %}is-home{% endblock %}
+{% block catbar %}{% endblock %}
 
 {% block content %}
+<section class="hero-band">
+  <div class="wrap">
+    <nav class="catstrip" aria-label="Categories">
+      <a class="cat cat-hot" href="/search?sort=discount">
+        <span class="cat-ic" style="--h:45">{{ m.art('tag', 45) }}<span class="cat-flag">Sale</span></span><span>Top Offers</span>
+      </a>
+      {% for c in categories %}
+      <a class="cat" href="/category/{{ c.slug }}">
+        <span class="cat-ic" style="--h:{{ c.hue }}">{{ m.art(c.icon, c.hue) }}</span><span>{{ c.name }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div class="hero">
+      <section class="carousel" id="carousel" aria-roledescription="carousel" aria-label="Today's offers">
+        <div class="slides" id="slides">
+          <a class="slide s1" href="/category/mobiles" aria-roledescription="slide" aria-label="1 of 4: Smartphones from ₹11,499">
+            <div class="slide-copy">
+              <span class="chip">{{ m.icon('bolt') }}Lightning Sale</span>
+              <h2>Smartphones from {{ 11499|inr }}</h2>
+              <p>5G phones from Nova, Zentro and Pixelon, up to 28% off with Insta delivery.</p>
+              <span class="slide-cta">Shop mobiles{{ m.icon('arrow-r') }}</span>
+            </div>
+            <div class="slide-art" aria-hidden="true">
+              <span class="ring"></span><span class="orb"></span><span class="floor"></span>
+              <span class="float f-l">{{ m.art('phone', 160) }}</span>
+              <span class="float f-m">{{ m.art('phone', 8) }}</span>
+              <span class="float f-r">{{ m.art('phone', 262) }}</span>
+              <span class="sticker"><small>Up to</small><b>28%</b><small>off</small></span>
+              {{ m.icon('spark', 'ic spk k1') }}{{ m.icon('spark', 'ic spk k2') }}{{ m.icon('spark', 'ic spk k3') }}
+            </div>
+          </a>
+
+          <a class="slide s2" href="/category/electronics" aria-roledescription="slide" aria-label="2 of 4: Work-from-home fest">
+            <div class="slide-copy">
+              <span class="chip">Work-from-home fest</span>
+              <h2>Upgrade your desk setup</h2>
+              <p>Laptops, 4K monitors and mechanical keyboards, up to 39% off.</p>
+              <span class="slide-cta">Explore electronics{{ m.icon('arrow-r') }}</span>
+            </div>
+            <div class="slide-art" aria-hidden="true">
+              <span class="ring"></span><span class="orb"></span><span class="floor"></span>
+              <span class="float f-l">{{ m.art('monitor', 190) }}</span>
+              <span class="float f-m">{{ m.art('laptop', 220) }}</span>
+              <span class="float f-r">{{ m.art('keyboard', 200) }}</span>
+              <span class="sticker"><small>Up to</small><b>39%</b><small>off</small></span>
+              {{ m.icon('spark', 'ic spk k1') }}{{ m.icon('spark', 'ic spk k2') }}{{ m.icon('spark', 'ic spk k3') }}
+            </div>
+          </a>
+
+          <a class="slide s3" href="/category/fashion" aria-roledescription="slide" aria-label="3 of 4: Fashion under ₹999">
+            <div class="slide-copy">
+              <span class="chip">{{ m.icon('offer') }}Style store</span>
+              <h2>Fashion under {{ 999|inr }}</h2>
+              <p>Polos, backpacks and polarised sunglasses from Loom &amp; Co, Trailpack and Shade.</p>
+              <span class="slide-cta">Shop fashion{{ m.icon('arrow-r') }}</span>
+            </div>
+            <div class="slide-art" aria-hidden="true">
+              <span class="ring"></span><span class="orb"></span><span class="floor"></span>
+              <span class="float f-l">{{ m.art('tshirt', 212) }}</span>
+              <span class="float f-m">{{ m.art('backpack', 140) }}</span>
+              <span class="float f-r">{{ m.art('sunglasses', 42) }}</span>
+              <span class="sticker"><small>From</small><b>{{ 499|inr }}</b></span>
+              {{ m.icon('spark', 'ic spk k1') }}{{ m.icon('spark', 'ic spk k2') }}{{ m.icon('spark', 'ic spk k3') }}
+            </div>
+          </a>
+
+          <a class="slide s4" href="/monitor" aria-roledescription="slide" aria-label="4 of 4: Watch this store live">
+            <div class="slide-copy">
+              <span class="chip">{{ m.icon('chart') }}Live Ops</span>
+              <h2>Watch this store live</h2>
+              <p>Every page you open here becomes a Prometheus metric. See it move in Grafana.</p>
+              <span class="slide-cta">Open Live Ops{{ m.icon('arrow-r') }}</span>
+            </div>
+            <div class="slide-art ops-scene" aria-hidden="true">
+              <span class="chart-card">
+                <svg viewBox="0 0 320 200">
+                  <defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD23F" stop-opacity=".5"/><stop offset="1" stop-color="#FFD23F" stop-opacity="0"/></linearGradient></defs>
+                  <rect width="320" height="200" rx="18" fill="#16275f"/>
+                  <path d="M22 70h276M22 110h276M22 150h276" stroke="#fff" stroke-opacity=".08"/>
+                  <path d="M22 170 58 152 94 160 130 118 166 128 202 88 238 98 274 58 298 48V178H22z" fill="url(#sg4)"/>
+                  <path d="M22 170 58 152 94 160 130 118 166 128 202 88 238 98 274 58 298 48" fill="none" stroke="#FFD23F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="298" cy="48" r="7" fill="#FFD23F" stroke="#16275f" stroke-width="3"/>
+                  <rect x="22" y="22" width="74" height="10" rx="5" fill="#fff" fill-opacity=".55"/>
+                  <rect x="22" y="38" width="44" height="8" rx="4" fill="#fff" fill-opacity=".25"/>
+                </svg>
+              </span>
+              <span class="float-pill fp1"><span class="up-dot"></span>UP</span>
+              <span class="float-pill fp2"><code>job="instakart"</code></span>
+              {{ m.icon('spark', 'ic spk k1') }}{{ m.icon('spark', 'ic spk k2') }}
+            </div>
+          </a>
+        </div>
+        <button class="car-btn prev" type="button" aria-label="Previous offer">{{ m.icon('chev-l') }}</button>
+        <button class="car-btn next" type="button" aria-label="Next offer">{{ m.icon('chev-r') }}</button>
+        <div class="dots" id="dots">
+          {% for i in range(1, 5) %}<button type="button" aria-label="Show offer {{ i }}"{% if i == 1 %} aria-current="true"{% endif %}></button>{% endfor %}
+        </div>
+      </section>
+
+      <div class="hero-side">
+        {% for d in deals[:2] %}
+        <a class="spot" href="/product/{{ d.id }}" style="--h:{{ d.hue }}">
+          <span class="spot-copy">
+            <span class="spot-label">{{ 'Biggest discount' if loop.first else 'Hot deal' }}</span>
+            <b class="spot-name">{{ m.short(d) }}</b>
+            <span class="spot-price">{{ d.price|inr }} <s>{{ d.mrp|inr }}</s></span>
+            <span class="spot-off">{{ d.discount }}% off</span>
+          </span>
+          <span class="spot-art">{{ m.art(d.icon, d.hue) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
 <div class="wrap home">
-
-  <section class="carousel" id="carousel" aria-roledescription="carousel" aria-label="Today's offers">
-    <div class="slides" id="slides">
-      <a class="slide s1" href="/category/mobiles" aria-roledescription="slide" aria-label="1 of 3: Smartphones from ₹11,499">
-        <div class="slide-copy">
-          <span class="kicker">{{ m.icon('bolt') }}Lightning Sale</span>
-          <h2>Smartphones from {{ 11499|inr }}</h2>
-          <p>Up to 30% off on Nova, Zentro and Pixelon. 5G phones with Insta delivery.</p>
-          <span class="slide-cta">Shop mobiles{{ m.icon('chev-r') }}</span>
-        </div>
-        <div class="slide-art" aria-hidden="true">
-          {{ m.art('phone', 160, 'pi a1') }}{{ m.art('phone', 222, 'pi a2') }}{{ m.art('phone', 8, 'pi a3') }}
-        </div>
-      </a>
-      <a class="slide s2" href="/category/electronics" aria-roledescription="slide" aria-label="2 of 3: Work-from-home fest">
-        <div class="slide-copy">
-          <span class="kicker">Work-from-home fest</span>
-          <h2>Laptops, monitors &amp; keyboards</h2>
-          <p>Up to 40% off on the gear for your desk setup.</p>
-          <span class="slide-cta">Explore electronics{{ m.icon('chev-r') }}</span>
-        </div>
-        <div class="slide-art" aria-hidden="true">
-          {{ m.art('monitor', 190, 'pi b1') }}{{ m.art('laptop', 210, 'pi b2') }}{{ m.art('headphones', 330, 'pi b3') }}
-        </div>
-      </a>
-      <a class="slide s3" href="/monitor" aria-roledescription="slide" aria-label="3 of 3: Watch your store live">
-        <div class="slide-copy">
-          <span class="kicker">{{ m.icon('chart') }}Live Ops</span>
-          <h2>Watch this store live</h2>
-          <p>Every page you open here becomes a Prometheus metric. See it move in Grafana.</p>
-          <span class="slide-cta">Open Live Ops{{ m.icon('chev-r') }}</span>
-        </div>
-        <div class="slide-art ops-art" aria-hidden="true">
-          <svg viewBox="0 0 220 140">
-            <rect x="0" y="0" width="220" height="140" rx="14" fill="#fff" fill-opacity=".1"/>
-            <path d="M16 112h188" stroke="#fff" stroke-opacity=".35"/>
-            <path d="M16 100 46 88 76 94 106 64 136 72 166 40 204 30" fill="none" stroke="#FFD23F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="204" cy="30" r="6" fill="#FFD23F" stroke="#1d2a6b" stroke-width="3"/>
-            <rect x="16" y="14" width="56" height="10" rx="5" fill="#fff" fill-opacity=".55"/>
-            <rect x="16" y="30" width="34" height="8" rx="4" fill="#fff" fill-opacity=".3"/>
-          </svg>
-        </div>
-      </a>
-    </div>
-    <button class="car-btn prev" type="button" aria-label="Previous offer">{{ m.icon('chev-l') }}</button>
-    <button class="car-btn next" type="button" aria-label="Next offer">{{ m.icon('chev-r') }}</button>
-    <div class="dots" id="dots">
-      <button type="button" aria-label="Show offer 1" aria-current="true"></button>
-      <button type="button" aria-label="Show offer 2"></button>
-      <button type="button" aria-label="Show offer 3"></button>
-    </div>
-  </section>
-
   <section class="panel deals" aria-labelledby="deals-title">
-    <div class="deals-side">
+    <div class="deals-poster">
+      <span class="chip chip-ink">{{ m.icon('clock') }}Ends at midnight</span>
       <h2 id="deals-title">Deals of the Day</h2>
-      <span class="timer">{{ m.icon('clock') }}<span id="countdown">--:--:--</span> left</span>
-      <a class="btn btn-primary btn-sm" href="/search?sort=discount">View all</a>
+      <div class="countdown" id="countdown" role="timer" aria-label="Time left until midnight">
+        <span class="cd"><b data-u="h">--</b><small>hrs</small></span><i aria-hidden="true">:</i>
+        <span class="cd"><b data-u="m">--</b><small>min</small></span><i aria-hidden="true">:</i>
+        <span class="cd"><b data-u="s">--</b><small>sec</small></span>
+      </div>
+      <a class="btn btn-ink" href="/search?sort=discount">View all deals{{ m.icon('arrow-r') }}</a>
+      {{ m.art('tag', 220, 'pi poster-art') }}
     </div>
     <div class="rail">
       {% for d in deals %}{{ m.tile(d, deal=True) }}{% endfor %}
@@ -85,14 +143,17 @@
   <section class="promo-grid" aria-label="Promotions">
     <a class="promo pr1" href="/category/fashion">
       <span class="promo-copy"><b>Fashion under {{ 999|inr }}</b><span>T-shirts, sunglasses, backpacks &amp; more</span></span>
+      <span class="promo-cta">Shop now{{ m.icon('arrow-r') }}</span>
       {{ m.art('tshirt', 212, 'pi') }}
     </a>
     <a class="promo pr2" href="/category/appliances">
       <span class="promo-copy"><b>Kitchen appliances</b><span>Kettles, mixers &amp; fans from {{ 849|inr }}</span></span>
+      <span class="promo-cta">Shop now{{ m.icon('arrow-r') }}</span>
       {{ m.art('kettle', 185, 'pi') }}
     </a>
     <a class="promo pr3" href="/category/sports">
       <span class="promo-copy"><b>Fitness at home</b><span>Dumbbells &amp; footballs from {{ 549|inr }}</span></span>
+      <span class="promo-cta">Shop now{{ m.icon('arrow-r') }}</span>
       {{ m.art('dumbbell', 0, 'pi') }}
     </a>
   </section>
@@ -100,24 +161,54 @@
   {% for row in rows %}
   <section class="panel row-panel" aria-labelledby="row-{{ loop.index }}">
     <div class="row-head">
-      <h2 id="row-{{ loop.index }}">{{ row.title }}</h2>
-      <a class="round-link" href="{{ row.link }}" aria-label="View all: {{ row.title }}">{{ m.icon('chev-r') }}</a>
+      <div><h2 id="row-{{ loop.index }}">{{ row.title }}</h2><p class="muted">{{ row.sub }}</p></div>
+      <a class="view-all" href="{{ row.link }}" aria-label="View all: {{ row.title }}">View all{{ m.icon('arrow-r') }}</a>
     </div>
     <div class="rail">
       {% for it in row["items"] %}{{ m.tile(it) }}{% endfor %}
     </div>
   </section>
+
+  {% if loop.first %}
+  <section class="panel trust" aria-label="Why shop on InstaKart">
+    <div class="trust-item"><span class="tr-ic ti-yellow">{{ m.icon('bolt') }}</span><span><b>Insta delivery</b><span>Selected items arrive the next day</span></span></div>
+    <div class="trust-item"><span class="tr-ic ti-blue">{{ m.icon('return') }}</span><span><b>7-day replacement</b><span>Swap it within a week of delivery</span></span></div>
+    <div class="trust-item"><span class="tr-ic ti-green">{{ m.icon('shield') }}</span><span><b>Safe checkout</b><span>Payments are simulated, nothing is charged</span></span></div>
+    <div class="trust-item"><span class="tr-ic ti-coral">{{ m.icon('truck') }}</span><span><b>Free delivery</b><span>On orders of {{ free_above|inr }} or more</span></span></div>
+  </section>
+  {% endif %}
   {% endfor %}
 
   <section class="ops-banner" aria-labelledby="ops-title">
-    <div>
-      <span class="kicker">{{ m.icon('chart') }}Built for monitoring practice</span>
+    <div class="ops-copy">
+      <span class="chip">{{ m.icon('chart') }}Built for monitoring practice</span>
       <h2 id="ops-title">Every click here is measured</h2>
-      <p>InstaKart exports 10 custom metrics, from requests and latency to orders, revenue, searches and product views. Prometheus scrapes them every 15 seconds and Grafana charts them.</p>
+      <p>Requests, latency, orders, revenue, searches and product views flow into Prometheus and come out as Grafana charts.</p>
+      <dl class="ops-figs">
+        <div><dt>Custom metrics</dt><dd>10</dd></div>
+        <div><dt>Scrape interval</dt><dd>15 s</dd></div>
+        <div><dt>Grafana panels</dt><dd>17</dd></div>
+        <div><dt>Alert rules</dt><dd>4</dd></div>
+      </dl>
+      <div class="ops-actions">
+        <a class="btn btn-yellow" href="/monitor">Open Live Ops{{ m.icon('arrow-r') }}</a>
+        <a class="btn btn-ghost" href="{{ grafana_url }}/d/instakart-app" target="_blank" rel="noopener">Grafana dashboard{{ m.icon('external') }}</a>
+      </div>
     </div>
-    <div class="ops-actions">
-      <a class="btn btn-yellow" href="/monitor">Open Live Ops</a>
-      <a class="btn btn-ghost" href="{{ grafana_url }}/d/instakart-app" target="_blank" rel="noopener">Grafana dashboard{{ m.icon('external') }}</a>
+    <div class="ops-art" aria-hidden="true">
+      <svg viewBox="0 0 360 230">
+        <defs><linearGradient id="og" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD23F" stop-opacity=".45"/><stop offset="1" stop-color="#FFD23F" stop-opacity="0"/></linearGradient></defs>
+        <rect x="1" y="1" width="358" height="228" rx="20" fill="#fff" fill-opacity=".05" stroke="#fff" stroke-opacity=".14"/>
+        <path d="M26 80h308M26 125h308M26 170h308" stroke="#fff" stroke-opacity=".09"/>
+        <path class="ops-area" d="M26 190 66 172 106 180 146 138 186 150 226 104 266 114 306 76 334 64V206H26z" fill="url(#og)"/>
+        <path class="ops-line" pathLength="1" d="M26 190 66 172 106 180 146 138 186 150 226 104 266 114 306 76 334 64" fill="none" stroke="#FFD23F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="ops-dot" cx="334" cy="64" r="7" fill="#FFD23F" stroke="#0e1a3f" stroke-width="3"/>
+        <rect x="26" y="26" width="86" height="10" rx="5" fill="#fff" fill-opacity=".5"/>
+        <rect x="26" y="44" width="52" height="8" rx="4" fill="#fff" fill-opacity=".22"/>
+        <rect x="262" y="24" width="72" height="26" rx="13" fill="#0aac23" fill-opacity=".22"/>
+        <circle cx="278" cy="37" r="4.5" fill="#5cf08a"/>
+        <rect x="288" y="33" width="36" height="8" rx="4" fill="#fff" fill-opacity=".6"/>
+      </svg>
     </div>
   </section>
 </div>

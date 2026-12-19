@@ -11,6 +11,7 @@
   const inr = (n) => inrFmt.format(n);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const icon = (name, cls = "ic") => `<svg class="${cls}" aria-hidden="true"><use href="${SPRITE}#i-${name}"/></svg>`;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const art = (name, hue, cls = "pi") => `<svg class="${cls}" style="--h:${Number(hue)}" aria-hidden="true"><use href="${SPRITE}#p-${name}"/></svg>`;
 
   function deliveryDate(fast, seed = 0) {
@@ -83,9 +84,40 @@
     setTimeout(() => { btn.classList.remove("added"); btn.innerHTML = html; }, 1200);
   }
 
+  // A copy of the product picture flies from the page to the cart icon.
+  function flyToCart(from) {
+    const source = from.closest(".card, .pdp, .tile")?.querySelector(".pimg .pi, .stage-art");
+    const target = $("#cart-link .cart-ic");
+    if (!source || !target || reduceMotion.matches || !source.animate) return;
+    const a = source.getBoundingClientRect();
+    const b = target.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const size = Math.min(110, Math.max(64, a.width * 0.7));
+    const fly = document.createElement("div");
+    fly.className = "fly";
+    fly.style.cssText = `width:${size}px;height:${size}px`;
+    fly.innerHTML = source.outerHTML.replace(/class="[^"]*"/, 'class="pi"');
+    document.body.appendChild(fly);
+    const x0 = a.left + a.width / 2 - size / 2;
+    const y0 = a.top + a.height / 2 - size / 2;
+    const x1 = b.left + b.width / 2 - size / 2;
+    const y1 = b.top + b.height / 2 - size / 2;
+    fly
+      .animate(
+        [
+          { transform: `translate(${x0}px, ${y0}px) scale(1)`, opacity: 1 },
+          { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) - 90}px) scale(.7)`, opacity: 1, offset: 0.55 },
+          { transform: `translate(${x1}px, ${y1}px) scale(.18)`, opacity: 0.4 },
+        ],
+        { duration: 800, easing: "cubic-bezier(.5, 0, .3, 1)" }
+      )
+      .finished.then(() => fly.remove(), () => fly.remove());
+  }
+
   document.addEventListener("click", (e) => {
     const add = e.target.closest("[data-add]");
     if (add) {
+      flyToCart(add);
       const ok = addToCart(add.dataset.add);
       flash(add);
       toast(ok ? "Added to your cart" : "You can buy up to 10 of each item", {
@@ -179,6 +211,21 @@
     if (more && !more.contains(e.target)) more.removeAttribute("open");
   });
 
+  // Search box hints change every few seconds while it is empty.
+  const hints = ["mobiles", "headphones", "running shoes", "smartwatches", "kettles", "backpacks", "4K monitors"];
+  let hint = -1;
+  setInterval(() => {
+    if (document.activeElement === q || q.value || document.hidden) return;
+    hint = (hint + 1) % hints.length;
+    q.placeholder = `Search for ${hints[hint]}`;
+  }, 3200);
+
+  // The header gets its shadow once the page scrolls.
+  const topbar = $(".topbar");
+  const onScroll = () => topbar.classList.toggle("scrolled", window.scrollY > 4);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
   // ---------------------------------------------------------------------------
   // Home: offer carousel and the deals countdown
   // ---------------------------------------------------------------------------
@@ -198,6 +245,7 @@
       slides.forEach((s, j) => {
         s.setAttribute("aria-hidden", j === index ? "false" : "true");
         s.tabIndex = j === index ? 0 : -1;
+        s.classList.toggle("is-active", j === index);
       });
       dots.forEach((d, j) => d.setAttribute("aria-current", j === index ? "true" : "false"));
     };
@@ -269,7 +317,9 @@
       const h = Math.floor(s / 3600);
       const m = Math.floor((s % 3600) / 60);
       s %= 60;
-      countdown.textContent = `${pad(h)}h : ${pad(m)}m : ${pad(s)}s`;
+      const parts = { h, m, s };
+      for (const b of $$("[data-u]", countdown)) b.textContent = pad(parts[b.dataset.u]);
+      countdown.setAttribute("aria-label", `${h} hours ${m} minutes left until midnight`);
     };
     tick();
     setInterval(tick, 1000);
@@ -356,6 +406,7 @@
       if (!ls.length) {
         box.innerHTML = $("#tpl-empty").innerHTML;
         $("#cart-n").textContent = "";
+        if ($("#ship-meter")) $("#ship-meter").hidden = true;
         showPanels(false);
         return;
       }
@@ -366,6 +417,17 @@
       const delivery = price >= FREE ? 0 : FEE;
 
       $("#cart-n").textContent = `(${n})`;
+      const meter = $("#ship-meter");
+      if (meter) {
+        const left = FREE - price;
+        meter.hidden = false;
+        meter.classList.toggle("done", left <= 0);
+        $("#sm-text").innerHTML = left > 0
+          ? `Add <b>${inr(left)}</b> more to get <b class="green">free delivery</b>`
+          : "Yay! Your order gets <b class=\"green\">free delivery</b>";
+        $("#sm-fill").style.width = `${Math.min(100, (price / FREE) * 100)}%`;
+        $("#sm-bar").setAttribute("aria-valuenow", String(Math.min(price, FREE)));
+      }
       box.innerHTML = ls
         .map(({ p, qty }) => `
         <div class="cart-item">
@@ -431,6 +493,8 @@
           $(".done-id", box).textContent = data.order_id;
           $(".done-total", box).textContent = inr(data.total);
           $("#cart-n").textContent = "";
+          $("#ship-meter").hidden = true;
+          confetti($(".confetti", box));
           showPanels(false);
           window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
@@ -445,6 +509,21 @@
     });
 
     renderCart();
+  }
+
+  function confetti(layer) {
+    if (!layer || reduceMotion.matches) return;
+    const colors = ["#2457d6", "#ffd23f", "#ff9f00", "#1a7f37", "#e44175", "#12a191"];
+    let html = "";
+    for (let i = 0; i < 60; i++) {
+      const x = Math.round(Math.random() * 100);
+      const drift = Math.round(Math.random() * 160 - 80);
+      const rot = Math.round(Math.random() * 720 - 360);
+      const delay = (Math.random() * 0.5).toFixed(2);
+      const dur = (2 + Math.random() * 1.4).toFixed(2);
+      html += `<i style="left:${x}%;background:${colors[i % colors.length]};--x:${drift}px;--rot:${rot}deg;animation-delay:${delay}s;animation-duration:${dur}s"></i>`;
+    }
+    layer.innerHTML = html;
   }
 
   updateBadge();

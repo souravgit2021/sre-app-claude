@@ -8,7 +8,11 @@
   <section class="panel cart-main" aria-labelledby="cart-title">
     <div class="cart-head">
       <h1 id="cart-title">My Cart <span class="muted" id="cart-n"></span></h1>
-      <span class="small muted">{{ m.icon('truck') }}Free delivery on orders of {{ free_above|inr }} or more</span>
+      <span class="small muted">{{ m.icon('shield') }}Safe, simulated checkout</span>
+    </div>
+    <div class="ship-meter" id="ship-meter" hidden>
+      <div class="sm-text">{{ m.icon('truck') }}<span id="sm-text"></span></div>
+      <div class="sm-bar" id="sm-bar" role="progressbar" aria-label="Progress to free delivery" aria-valuemin="0" aria-valuemax="{{ free_above }}" aria-valuenow="0"><span id="sm-fill"></span></div>
     </div>
     <div id="cart-items" aria-live="polite">
       <div class="cart-loading muted">Loading your cart…</div>
@@ -36,12 +40,13 @@
     <div class="cart-empty-art">{{ m.art('tag', 220) }}</div>
     <h2>Your cart is empty!</h2>
     <p class="muted">Add items to it now.</p>
-    <a class="btn btn-primary" href="/">Shop now</a>
+    <a class="btn btn-primary" href="/">Shop now{{ m.icon('arrow-r') }}</a>
   </div>
 </template>
 
 <template id="tpl-done">
   <div class="order-done">
+    <div class="confetti" aria-hidden="true"></div>
     <div class="done-check">{{ m.icon('check') }}</div>
     <h2>Order placed successfully!</h2>
     <p class="muted">Order ID <b class="done-id"></b> · Total <b class="done-total"></b></p>

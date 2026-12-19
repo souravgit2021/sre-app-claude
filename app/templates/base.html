@@ -7,6 +7,7 @@
   <meta name="description" content="InstaKart is a demo online store whose every click is measured with Prometheus and charted in Grafana.">
   <meta name="theme-color" content="#2457d6">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo-mark.svg') }}?v={{ version }}">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/jakarta-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ version }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -15,7 +16,7 @@
 <header class="topbar">
   <div class="wrap topbar-in">
     <a class="brand" href="/" aria-label="InstaKart home">
-      <img class="brand-mark" src="{{ url_for('static', filename='logo-mark.svg') }}?v={{ version }}" width="38" height="38" alt="">
+      <img class="brand-mark" src="{{ url_for('static', filename='logo-mark.svg') }}?v={{ version }}" width="42" height="42" alt="">
       <span class="wordmark">
         <span class="wm">Insta<em>Kart</em></span>
         <span class="tagline">Shop in a flash{{ m.icon('bolt') }}</span>
@@ -23,14 +24,15 @@
     </a>
 
     <form class="search" action="/search" role="search" autocomplete="off">
+      {{ m.icon('search', 'ic search-ic') }}
       <input id="q" name="q" type="search" value="{{ q or '' }}" placeholder="Search for products, brands and more"
              aria-label="Search products" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
-      <button type="submit" aria-label="Search">{{ m.icon('search') }}</button>
+      <button type="submit" aria-label="Search">{{ m.icon('arrow-r') }}<span>Search</span></button>
       <ul id="suggest" class="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
     </form>
 
     <nav class="top-actions" aria-label="Account and tools">
-      <a class="top-link" href="/monitor">{{ m.icon('chart') }}<span>Live Ops</span></a>
+      <a class="top-link" href="/monitor"><span class="live-dot" aria-hidden="true"></span>{{ m.icon('chart') }}<span>Live Ops</span></a>
       <details class="more">
         <summary class="top-link"><span>More</span>{{ m.icon('chev-d', 'ic chev') }}</summary>
         <div class="menu">
@@ -52,7 +54,7 @@
 <nav class="catbar" aria-label="Categories">
   <div class="wrap catbar-in">
     {% for c in categories %}
-    <a href="/category/{{ c.slug }}"{% if (category and category.slug == c.slug) or (p and p.category == c.slug) %} aria-current="page"{% endif %}>{{ c.name }}</a>
+    <a href="/category/{{ c.slug }}"{% if (category and category.slug == c.slug) or (p and p.category == c.slug) %} aria-current="page"{% endif %}>{{ m.art(c.icon, c.hue) }}{{ c.name }}</a>
     {% endfor %}
   </div>
 </nav>

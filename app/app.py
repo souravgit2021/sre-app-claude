@@ -22,7 +22,7 @@ from prometheus_client import (
 )
 
 APP_NAME = "InstaKart"
-APP_VERSION = os.getenv("APP_VERSION", "2.0.0")
+APP_VERSION = os.getenv("APP_VERSION", "2.1.0")
 APP_ENV = os.getenv("APP_ENV", "dev")
 GRAFANA_URL = os.getenv("GRAFANA_URL", "http://192.168.1.32:3000").rstrip("/")
 PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://192.168.1.32:9090").rstrip("/")
@@ -292,11 +292,11 @@ def home():
     _simulated_db_wait()
     by_discount = sorted(PRODUCTS, key=lambda p: -p["discount"])
     rows = [
-        {"title": "Best of Electronics", "link": "/category/electronics",
+        {"title": "Best of Electronics", "sub": "Phones, laptops, audio and wearables", "link": "/category/electronics",
          "items": [p for p in PRODUCTS if p["category"] in ("electronics", "mobiles")][:10]},
-        {"title": "Fashion top picks", "link": "/category/fashion",
+        {"title": "Fashion top picks", "sub": "Style, beauty and sports gear", "link": "/category/fashion",
          "items": [p for p in PRODUCTS if p["category"] in ("fashion", "beauty", "sports")]},
-        {"title": "Home & Kitchen essentials", "link": "/category/home",
+        {"title": "Home & Kitchen essentials", "sub": "Furniture, cookware and appliances", "link": "/category/home",
          "items": [p for p in PRODUCTS if p["category"] in ("home", "appliances")]},
     ]
     return render_template("home.html", deals=by_discount[:10], rows=rows)

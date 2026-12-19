@@ -7,13 +7,15 @@ Prometheus (`192.168.1.32:9090`) scrapes the metrics and Grafana (`192.168.1.32:
 Orders, payments and deliveries are simulated.
 
 Open `http://192.168.1.32:8000`:
-- **Home**: category strip, offer carousel, "Deals of the Day" with a countdown, and product rows.
+- **Home**: a brand-blue hero band with category tiles, a 4-slide offer carousel, deal spotlights,
+  "Deals of the Day" with a live countdown, promo cards and product rows.
 - **Search and categories** (`/search?q=`, `/category/<slug>`): filters for price, rating and
   discount, plus sort options. Every search is counted in `app_searches_total`.
 - **Product pages** (`/product/<id>`): offers, a delivery-date check by pincode, highlights, and
   Add to cart / Buy now. Every view is counted in `app_product_views_total`.
-- **Cart** (`/cart`): change quantities and see the price breakdown. *Place order* calls
-  `POST /api/orders`, which updates `app_orders_total` and `app_revenue_rupees_total`.
+- **Cart** (`/cart`): change quantities, watch the free-delivery progress bar and see the price
+  breakdown. *Place order* calls `POST /api/orders`, which updates `app_orders_total` and
+  `app_revenue_rupees_total`.
 - **Live Ops** (`/monitor`): live requests/sec chart and KPIs, read from `/metrics` every 2 seconds.
   It also has a traffic lab with buttons for page bursts, orders, slow requests, 500s and 404s.
 
@@ -21,8 +23,9 @@ Open `http://192.168.1.32:8000`:
 app/
   app.py                    Flask app, catalog, Prometheus instrumentation
   templates/                Jinja pages: home, listing, product, cart, monitor, 404 (+ base, macros)
-  static/style.css          Styles
-  static/app.js             Store logic: cart, search suggestions, carousel, pincode check
+  static/style.css          Styles (no build step, no CDN)
+  static/fonts/             Plus Jakarta Sans, bundled (SIL Open Font License, see OFL.txt)
+  static/app.js             Store logic: cart, fly-to-cart, search suggestions, carousel, countdown, pincode check
   static/monitor.js         Live Ops: metrics polling, sparkline, traffic lab
   static/icons.svg          Product illustrations and UI icons (SVG sprite)
   static/logo.svg           Logo (logo-mark.svg = square icon / favicon)
